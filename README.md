@@ -14,5 +14,6 @@ Flask
 ultralytics
 opencv-python
 easyocr
+deepsort
 qrcode
 ```
