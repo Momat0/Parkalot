@@ -8,7 +8,7 @@ Parking Lot Management System
 
 [Pytorch](https://pytorch.org/get-started/locally/)
 
-## Install with pip
+### Install with pip
 ```
 Flask
 ultralytics
