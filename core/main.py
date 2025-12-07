@@ -7,7 +7,7 @@ from utils.draw_utils import layout_base, drawspots
 model = YOLO("yolo11s.pt")
 vehicle_classes = {2: "Car", 3: "Bike", 5: "Bus", 8: "Truck"}
 
-video_path = r"survelliance.mp4"
+video_path = r"static\survelliance.mp4"
 cap = cv2.VideoCapture(video_path)
 
 if not cap.isOpened():
@@ -38,6 +38,7 @@ while True:
     results = model(bird_eye, conf=0.5)
 
     # Draw parking spots & check occupancy
+    occupancy = [False] * len(parking_spots)
     for idx, spot in enumerate(parking_spots):
         occupied = False
 
@@ -55,20 +56,21 @@ while True:
                     cv2.circle(top_view, (cx, cy), 5, (0, 0, 255), -1)
                     cv2.putText(
                         top_view, f"Spot {idx+1}: OCCUPIED",
-                        (spot[0][0], spot[0][1] - 10),
+                        (int(spot[0][0]), int(spot[0][1] - 10)),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0,0,255), 2
                     )
                     break
+        occupancy[idx] = occupied
 
         if not occupied:
             cv2.putText(
                 top_view, f"Spot {idx+1}: EMPTY",
-                (spot[0][0], spot[0][1] - 10),
+                (int(spot[0][0]), int(spot[0][1] - 10)),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0,255,0), 2
             )
 
         # cv2.polylines(top_view, [np.array(spot, np.int32)], True, (255,255,0), 2)
-        drawspots(parking_spots,occupied,top_view)
+    drawspots(parking_spots,occupancy,top_view)
     # Draw YOLO boxes
     for result in results:
         for box in result.boxes:

@@ -12,7 +12,7 @@ def drawspots(parking_spots,occupancy,top_view):
         status = "OCCUPIED" if occupancy[idx] else "EMPTY"
         cv2.putText(
             top_view, f"Spot {idx+1}: {status}",
-            (spot[0][0], spot[0][1] - 10),
+            (int(spot[0][0]), int(spot[0][1] - 10)),
             cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1
         )
 
