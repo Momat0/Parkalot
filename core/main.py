@@ -4,10 +4,10 @@ from ultralytics import YOLO
 from core.slot_detector import point_in_polygon
 from utils.draw_utils import layout_base, drawspots
 
-model = YOLO("yolo11s.pt")
+model = YOLO("models/yolo11s.pt")
 vehicle_classes = {2: "Car", 3: "Bike", 5: "Bus", 8: "Truck"}
 
-video_path = r"static\survelliance.mp4"
+video_path = r"static/survelliance.mp4"
 cap = cv2.VideoCapture(video_path)
 
 if not cap.isOpened():
