@@ -1,5 +1,6 @@
 import cv2
 import numpy as np
+import os
 
 # ============================
 # STEP 1 — SELECT 4 POINTS FOR BEV
@@ -51,6 +52,7 @@ M = cv2.getPerspectiveTransform(src_points, dst_points)
 
 print("\nBEV transform saved!\n")
 
+os.makedirs('data', exist_ok=True)
 np.savez('data/homography_data.npz',
          H=M,
          src_points=src_points,
