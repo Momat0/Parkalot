@@ -4,11 +4,11 @@ from core.detector import Character
 
 detectChar = Character()
 
-path = "static/platetest.jpg"
+path = r"static\nepal2013.jpg"
 plate_img =cv2.imread(path)
 
 def preprocess(plate_img):
-    resized = cv2.resize(plate_img, (600, 150))
+    resized = cv2.resize(plate_img, (640, 640))
     grayscaled = cv2.cvtColor(resized, cv2.COLOR_BGR2GRAY)
     # Enhance contrast using CLAHE
     clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
@@ -17,10 +17,19 @@ def preprocess(plate_img):
     # Binarization using adaptive thresholding
     binary = cv2.adaptiveThreshold(enhanced, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
                                     cv2.THRESH_BINARY, 11, 2)
-    return binary
+    return enhanced
 
 processed_frame = preprocess(plate_img)
-results = detectChar.detect(plate_img)
+
+if len(processed_frame.shape) == 2:      # grayscale H×W
+    processed_frame = cv2.cvtColor(processed_frame, cv2.COLOR_GRAY2RGB)
+elif processed_frame.shape[2] == 1:      # H×W×1
+    processed_frame = cv2.cvtColor(processed_frame, cv2.COLOR_GRAY2RGB)
+
+cv2.imshow("Processed Plate", processed_frame)
+cv2.waitKey(0)
+cv2.destroyAllWindows() 
+results = detectChar.detect(processed_frame)
 
 detections = []
 for result in results:
