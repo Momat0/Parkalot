@@ -17,7 +17,7 @@ def point_in_polygon(point, poly):
             if y <= max(py1, py2):
                 if x <= max(px1, px2):
                     if py1 != py2:
-                        xinters = (y - py1) * (px2 - px1) / (py2 - py1 + 1e-5) + px1
+                        xinters = (y - py1) * (px2 - px1) / (py2 - py1 + 1e-8) + px1
                     if px1 == px2 or x <= xinters:
                         inside = not inside
         px1, py1 = px2, py2
