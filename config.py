@@ -104,5 +104,5 @@ cv2.destroyWindow("Define Parking Spots")
 
 print("\nParking spots saved successfully!\n")
 print(parking_spots)
-spots_array = np.array(parking_spots,dtype=np.float32)
+spots_array = np.array(parking_spots,dtype=np.int32)
 np.savez('data/saved_spots.npz',spots=spots_array)
