@@ -13,7 +13,5 @@ Parking Lot Management System
 Flask
 ultralytics
 opencv-python
-easyocr
-deepsort
-qrcode
+pandas
 ```
