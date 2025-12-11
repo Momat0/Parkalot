@@ -72,12 +72,11 @@ while True:
             should_ocr = (
                 track_id not in track_plate_map or
                 track_id not in track_last_ocr_frame or
-                frame_count - track_last_ocr_frame[track_id] >= FRAME_SKIP or
-                plate_crop is not None
+                frame_count - track_last_ocr_frame[track_id] >= FRAME_SKIP
             )
 
             plate_text = None
-            if should_ocr:
+            if should_ocr and plate_crop is not None:
                 ocr_result = ocr(plate_crop)
                 if len(ocr_result) > 0:
                     # Filter likely license plates: alphanumeric, length 5–10
