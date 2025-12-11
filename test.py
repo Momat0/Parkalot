@@ -78,15 +78,9 @@ while True:
             plate_text = None
             if should_ocr and plate_crop is not None:
                 ocr_result = ocr(plate_crop)
-                if len(ocr_result) > 0:
-                    # Filter likely license plates: alphanumeric, length 5–10
-                    for txt in ocr_result:
-                        cleaned = ''.join(ch.upper() for ch in txt if ch.isalnum())
-                        if 5 <= len(cleaned) <= 10 and any(c.isdigit() for c in cleaned):
-                            plate_text = cleaned
-                            track_plate_map[track_id] = plate_text
-                            track_last_ocr_frame[track_id] = frame_count
-                            break
+                plate_text = ocr_result
+                track_plate_map[track_id] = plate_text
+                track_last_ocr_frame[track_id] = frame_count
 
             # Get current plate from map
             plate_text = track_plate_map.get(track_id, "Recognizing...")
