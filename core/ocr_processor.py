@@ -20,9 +20,9 @@ def ocr(plate_img):
     elif processed_frame.shape[2] == 1:      # H×W×1
         processed_frame = cv2.cvtColor(processed_frame, cv2.COLOR_GRAY2RGB)
 
-    cv2.imshow("Processed Plate", processed_frame)
-    cv2.waitKey(0)
-    cv2.destroyAllWindows() 
+    # cv2.imshow("Processed Plate", processed_frame)
+    # cv2.waitKey(0)
+    # cv2.destroyAllWindows() 
     results = detectChar.detect(processed_frame)
 
     detections = []
