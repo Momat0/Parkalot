@@ -13,7 +13,7 @@ detectPlate = Plate()
         
 INPUT_SOURCE = "static/survelliance.mp4"                     # 0 for webcam, or path to video file
 DB_PATH = "data/test.db"
-FRAME_SKIP = 9999                       # Run OCR every N frames per track to reduce load
+FRAME_SKIP = 60                       # Run OCR every N frames per track to reduce load
 
 # Ensure DB exists
 if not os.path.exists(DB_PATH):
@@ -71,8 +71,9 @@ while True:
             # Only run OCR periodically per track
             should_ocr = (
                 track_id not in track_plate_map or
-                track_id not in track_last_ocr_frame or
-                frame_count - track_last_ocr_frame[track_id] >= FRAME_SKIP
+                track_plate_map[track_id] == "Recognizing..." or
+                track_plate_map[track_id] is None or
+                frame_count - track_last_ocr_frame.get(track_id, -9999) >= FRAME_SKIP
             )
 
             plate_text = None
@@ -92,6 +93,9 @@ while True:
             cv2.putText(frame, label, (x1, y1 - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 1)
 
             # Update database
+            db_plate = track_plate_map.get(track_id)
+            if db_plate is None:
+                db_plate = plate_text if plate_text and plate_text != "Recognizing..." else None
             now = datetime.datetime.now()
             conn = sqlite3.connect(DB_PATH)
             cursor = conn.cursor()
@@ -99,12 +103,18 @@ while True:
             row = cursor.fetchone()
 
             if row:
-                cursor.execute("UPDATE car_logs SET last_seen = ? WHERE track_id = ?", (now, track_id))
+                # Only update last_seen if plate is known or improve it
+                update_vals = (now, track_id)
+                if db_plate and (row[0] is None or row[0] == "Recognizing..."):
+                    cursor.execute("UPDATE car_logs SET plate_number = ?, last_seen = ? WHERE track_id = ?", (db_plate, now, track_id))
+                else:
+                    cursor.execute("UPDATE car_logs SET last_seen = ? WHERE track_id = ?", update_vals)
             else:
+                # Insert only if we have a real plate, or insert with NULL and update later
                 cursor.execute("""
                     INSERT INTO car_logs (plate_number, track_id, first_seen, last_seen)
                     VALUES (?, ?, ?, ?)
-                """, (plate_text, track_id, now, now))
+                """, (db_plate, track_id, now, now))
             conn.commit()
             conn.close()
 
