@@ -3,3 +3,5 @@ data/*
 core/__pycache__/*
 utils/__pycache__/*
 __pycache__/*
+static/keccar.MOV
+static/spbike.MOV
