@@ -11,7 +11,7 @@ from core.plate_extract import get_plate
 detectVehicle = Vehicle()
 detectPlate = Plate()
         
-INPUT_SOURCE = "static/video.mp4"                     # 0 for webcam, or path to video file
+INPUT_SOURCE = "static/survelliance.mp4"                     # 0 for webcam, or path to video file
 DB_PATH = "data/test.db"
 FRAME_SKIP = 9999                       # Run OCR every N frames per track to reduce load
 

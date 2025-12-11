@@ -9,11 +9,11 @@ class Vehicle:
         return results.xyxy[0].cpu().numpy()  # [x1,y1,x2,y2,conf,cls]
     
     def track(self,frame,confidence):
-        results = self.track(frame, persist=True, classes=[2,3,5,7], conf=confidence, show=True, tracker="models/tracker_configs/bytetrack.yaml")
+        results = self.model.track(frame, persist=True, classes=[2,3,5,7], conf=confidence, show=True, tracker="models/tracker_configs/bytetrack.yaml")
         return results
 
 class Plate:
-    def __init__(self, model_path="models/plates.pt"):
+    def __init__(self, model_path="models/plate.pt"):
         self.model = YOLO(model_path)
 
     def detect(self, frame):
