@@ -94,8 +94,6 @@ while True:
 
             # Update database
             current_plate = track_plate_map.get(track_id)
-            if db_plate is None:
-                db_plate = plate_text if plate_text and plate_text != "Recognizing..." else None
             now = datetime.datetime.now()
             conn = sqlite3.connect(DB_PATH)
             cursor = conn.cursor()
