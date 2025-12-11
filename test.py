@@ -93,7 +93,7 @@ while True:
             cv2.putText(frame, label, (x1, y1 - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 1)
 
             # Update database
-            db_plate = track_plate_map.get(track_id)
+            current_plate = track_plate_map.get(track_id)
             if db_plate is None:
                 db_plate = plate_text if plate_text and plate_text != "Recognizing..." else None
             now = datetime.datetime.now()
@@ -103,18 +103,19 @@ while True:
             row = cursor.fetchone()
 
             if row:
-                # Only update last_seen if plate is known or improve it
-                update_vals = (now, track_id)
-                if db_plate and (row[0] is None or row[0] == "Recognizing..."):
-                    cursor.execute("UPDATE car_logs SET plate_number = ?, last_seen = ? WHERE track_id = ?", (db_plate, now, track_id))
-                else:
-                    cursor.execute("UPDATE car_logs SET last_seen = ? WHERE track_id = ?", update_vals)
+                # Already exists: update last_seen always
+                cursor.execute("UPDATE car_logs SET last_seen = ? WHERE track_id = ?", (now, track_id))
+                # Only update plate_number if we now have a valid one and DB has NULL/placeholder
+                if current_plate and current_plate.strip() and (row[0] is None or row[0].strip() == "" or "Recognizing" in row[0]):
+                    cursor.execute("UPDATE car_logs SET plate_number = ? WHERE track_id = ?", (current_plate.strip(), track_id))
             else:
-                # Insert only if we have a real plate, or insert with NULL and update later
+                # First time seeing this track
+                # Only insert if we have a plate, otherwise insert with NULL but allow future update
+                plate_to_store = current_plate.strip() if current_plate and current_plate.strip() else None
                 cursor.execute("""
                     INSERT INTO car_logs (plate_number, track_id, first_seen, last_seen)
                     VALUES (?, ?, ?, ?)
-                """, (db_plate, track_id, now, now))
+                """, (plate_to_store, track_id, now, now))
             conn.commit()
             conn.close()
 
