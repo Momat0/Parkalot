@@ -4,6 +4,7 @@ from core.detector import Vehicle,Plate
 from core.ocr_processor import ocr
 from core.plate_extract import get_plate
 from core.database import create_db, update_db, get_db
+from core.homography import vehicle_centroids_original, track_ids_list, mapping, draw_bev
 # -------------------------------
 # Configuration
 # -------------------------------
@@ -48,6 +49,9 @@ while True:
 
         for box, track_id, conf in zip(boxes, track_ids, confidences):
             x1, y1, x2, y2 = box
+            cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
+            vehicle_centroids_original.append((cx, cy))
+            track_ids_list.append(track_id)
 
             # Draw bounding box and label
             cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
@@ -81,12 +85,16 @@ while True:
             # Update database
             current_plate = track_plate_map.get(track_id)
             update_db(track_id,current_plate)
+    
+    occupancy, points_bev = mapping()
+    top_view=draw_bev(occupancy,points_bev)
 
-    # Write frame
+
+    # Write frame to output video file
     out.write(frame)
 
     # Display
-    cv2.imshow("Car & Plate Tracking", frame)
+    cv2.imshow("Top view", top_view)
     if cv2.waitKey(1) & 0xFF == ord('q'):
         break
 
