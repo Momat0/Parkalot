@@ -5,7 +5,7 @@ from core.detector import Character
 detectChar = Character()
 
 def preprocess(plate_img):
-    resized = cv2.resize(plate_img, (640, 640))
+    resized = cv2.resize(plate_img, (480, 480), interpolation=cv2.INTER_LINEAR)
     grayscaled = cv2.cvtColor(resized, cv2.COLOR_BGR2GRAY)
     # Enhance contrast using CLAHE
     clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
