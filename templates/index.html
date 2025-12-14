@@ -377,34 +377,7 @@
                 <span id="current-time">--:--:--</span>
             </div>
             <div class="card-body">
-                <div class="parking-view-container">
-                    <div class="parking-overlay" id="parking-overlay">
-                        <!-- Parking slots will be added dynamically -->
-                    </div>
-                </div>
-                
-                <div class="system-status active">
-                    <span class="status-indicator"></span>
-                    <span>System Active - Processing video feed with YOLO, DeepSORT, and Homography</span>
-                </div>
-                
-                <div class="status-panel">
-                    <div class="status-card">
-                        <div class="status-value free" id="free-slots">12</div>
-                        <div class="status-label">Available Slots</div>
-                    </div>
-                    <div class="status-card">
-                        <div class="status-value occupied" id="occupied-slots">8</div>
-                        <div class="status-label">Occupied Slots</div>
-                    </div>
-                    <div class="status-card">
-                        <div class="status-value" id="total-slots">20</div>
-                        <div class="status-label">Total Slots</div>
-                    </div>
-                    <div class="status-card">
-                        <div class="status-value" id="occupancy-rate">40%</div>
-                        <div class="status-label">Occupancy Rate</div>
-                    </div>
+                <img src="{{ url_for('video_feed') }}" alt="Parking Slots">
                 </div>
             </div>
         </div>
