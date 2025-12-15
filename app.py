@@ -14,7 +14,7 @@ app = Flask(__name__)
 detectVehicle = Vehicle()
 detectPlate = Plate()
         
-INPUT_SOURCE = "static/shreed_photography/spbikeusethis.mp4"                     # 0 for webcam, or path to video file
+INPUT_SOURCE = r"static\bike.mp4"                     # 0 for webcam, or path to video file
 
 FRAME_SKIP = 60                       # Run OCR every N frames per track to reduce load
 
@@ -27,11 +27,11 @@ assert cap.isOpened(), "Failed to open video source"
 track_plate_map = {}         # track_id -> plate_number
 track_last_ocr_frame = {}    # track_id -> last frame when OCR was run
 frame_count = 0
-
+latest_frame = None
 
 def start_processing():
     """Background thread for video processing"""
-    global latest_frame
+    global latest_frame, frame_count
     while True:
         ret, frame = cap.read()
         if not ret:
