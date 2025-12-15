@@ -12,7 +12,7 @@ def get_points(event, x, y, flags, param):
         points.append((x, y))
         print(f"Point {len(points)} selected:", (x, y))
 
-video_path = r"static/survelliance.mp4"
+video_path = r"static/bike.mp4"
 cap = cv2.VideoCapture(video_path)
 
 if not cap.isOpened():
