@@ -17,5 +17,5 @@ def drawspots(parking_spots,occupancy,top_view):
         )
 
     # Show the clean schematic (not the warped camera image)
-    cv2.imshow("Animated Top View (Schematic)", top_view)
+    return top_view
     

@@ -32,7 +32,7 @@ def mapping():
 def draw_bev(occupancy,points_bev):
     # Create BEV canvas
     top_view = layout_base.copy()
-    drawspots(parking_spots, occupancy, top_view)
+    top_view=drawspots(parking_spots, occupancy, top_view)
 
     # Optionally: draw vehicle positions in BEV
     for (cx_bev, cy_bev) in points_bev:
