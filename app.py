@@ -49,7 +49,7 @@ def start_processing():
 
             for box, track_id, conf in zip(boxes, track_ids, confidences):
                 x1, y1, x2, y2 = box
-                cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
+                cx, cy = (x1 + x2) // 2, (2 * (y2 - y1) // 3) + y1
                 vehicle_centroids_original.append((cx, cy))
                 track_ids_list.append(track_id)
 
