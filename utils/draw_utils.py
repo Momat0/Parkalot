@@ -12,6 +12,7 @@ def drawspots(parking_spots,occupancy,top_view,highlist_slot=None):
             thickness = 4
         else:
             color = (0, 0, 255) if occupancy[idx] else (0, 255, 0)  # red = occupied and green = empty
+            thickness = 2
 
         cv2.polylines(top_view, [np.array(spot, np.int32)], True, color, thickness)
         status = "OCCUPIED" if occupancy[idx] else "EMPTY"
