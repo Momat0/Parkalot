@@ -50,11 +50,35 @@ src_points = np.float32(points)
 dst_points = np.float32([[0, 0], [500, 0], [500, 600], [0, 600]])
 M = cv2.getPerspectiveTransform(src_points, dst_points)
 
+src_pts = np.float32(points).reshape(-1, 1, 2)
+bev_pts = cv2.perspectiveTransform(src_pts, M).reshape(-1, 2)
+
+x_vals = bev_pts[:, 0]
+y_vals = bev_pts[:, 1]
+
+x_min, x_max = x_vals.min(), x_vals.max()
+y_min, y_max = y_vals.min(), y_vals.max()
+
+W, H = 500, 600
+
+scale_x = W / (x_max - x_min)
+scale_y = H / (y_max - y_min)
+tx = -x_min * scale_x
+ty = -y_min * scale_y
+
+S = np.array([
+    [scale_x, 0,       tx],
+    [0,       scale_y, ty],
+    [0,       0,       1]
+], dtype=np.float32)
+
+M_normalized = S @ M
+
 print("\nBEV transform saved!\n")
 
 os.makedirs('data', exist_ok=True)
 np.savez('data/homography_data.npz',
-         H=M,
+         H=M_normalized,
          src_points=src_points,
          dst_points=dst_points)
 
@@ -76,7 +100,7 @@ def get_spot(event, x, y, flags, param):
             current_spot.clear()
 
 # Show first BEV frame for spot marking
-bird_eye_ref = cv2.warpPerspective(first_frame, M, (500, 600))
+bird_eye_ref = cv2.warpPerspective(first_frame, M_normalized, (500, 600))
 
 cv2.namedWindow("Define Parking Spots")
 cv2.setMouseCallback("Define Parking Spots", get_spot)
