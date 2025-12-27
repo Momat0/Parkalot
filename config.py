@@ -24,8 +24,11 @@ if not ret:
     print("Error: Could not read frame.")
     exit()
 
-first_frame = cv2.resize(first_frame, (1280, 720))
-temp_frame = first_frame.copy()
+print("Shape[1]=",first_frame.shape[1],"Shape[0]=",first_frame.shape[0])
+#first_frame = cv2.resize(first_frame, (1280, 720))
+temp_frame = cv2.resize(first_frame, (1280, 720))
+scale_frame_x=first_frame.shape[1]/1280
+scale_frame_y=first_frame.shape[0]/720
 
 cv2.namedWindow("BEV Select 4 Points")
 cv2.setMouseCallback("BEV Select 4 Points", get_points)
@@ -45,8 +48,11 @@ while True:
         exit()
 
 cv2.destroyWindow("BEV Select 4 Points")
-
-src_points = np.float32(points)
+points_scaled = [
+    (int(x * scale_frame_x), int(y * scale_frame_y))
+    for (x, y) in points
+]
+src_points = np.float32(points_scaled)
 dst_points = np.float32([[0, 0], [500, 0], [500, 600], [0, 600]])
 M = cv2.getPerspectiveTransform(src_points, dst_points)
 
