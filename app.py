@@ -87,7 +87,7 @@ def start_processing():
                 current_plate = track_plate_map.get(track_id)
                 update_db(track_id,current_plate)
 
-        occupancy, points_bev = mapping()
+        occupancy, points_bev, _ = mapping()
         top_view=draw_bev(occupancy,points_bev,h_slot_num)
         latest_frame = cv2.imencode('.jpg', top_view)[1].tobytes()
 
@@ -126,7 +126,24 @@ def generate_frames():
                    b'Content-Type: image/jpeg\r\n\r\n' + latest_frame + b'\r\n')
         time.sleep(0.1)
 
+@app.route('/click_handler', methods=['POST'])
+def handle_click():
+    global h_slot_num
+    data = request.get_json()
+    x = data.get('x')
+    y = data.get('y')
+    _,_,slot=mapping([(x,y)],True)
+    if slot is not None:
+        h_slot_num = slot
+        print(f"Clicked inside slot {slot}")
+    else:
+        h_slot_num = None
+        print("Click not inside any parking spot")
+    return jsonify({"status": "received", "x": x, "y": y})
+    #print(f"User clicked at ({x}, {y}) on the displayed image")
+    
 
+   
 # @app.route('/data')
 # def get_data():
 #     return jsonify(parking_data)
