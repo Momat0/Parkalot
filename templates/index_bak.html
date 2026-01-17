@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parking Management System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Roboto', sans-serif;
+        }
+        
+        body {
+            background-color: #f5f5f5;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        
+        .header {
+            background-color: #4285f4;
+            color: white;
+            padding: 16px 24px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+        }
+        
+        .header h1 {
+            font-weight: 500;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .header i {
+            margin-right: 12px;
+            font-size: 28px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 24px auto;
+            padding: 0 16px;
+            flex: 1;
+        }
+        
+        .card {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+        
+        .card-header {
+            background-color: #f8f9fa;
+            padding: 16px 24px;
+            border-bottom: 1px solid #eaeaea;
+            font-size: 18px;
+            font-weight: 500;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .card-body {
+            padding: 24px;
+        }
+        
+        .parking-view-container {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            background-color: #eee;
+            margin-bottom: 24px;
+            overflow: hidden;
+            border-radius: 8px;
+        }
+        
+        .parking-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('https://placehold.co/1200x500/e0e0e0/9e9e9e?text=Parking+Lot+View');
+            background-size: cover;
+            background-position: center;
+        }
+        
+        .parking-slot {
+            position: absolute;
+            width: 80px;
+            height: 160px;
+            border: 2px solid #4CAF50;
+            opacity: 0.7;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #4CAF50;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .parking-slot.occupied {
+            border-color: #f44336;
+            color: #f44336;
+            opacity: 0.9;
+        }
+        
+        .parking-slot:hover {
+            opacity: 1;
+            transform: scale(1.05);
+            z-index: 10;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #555;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            transition: border 0.3s ease;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #4285f4;
+            box-shadow: 0 0 0 2px rgba(66, 133, 244, 0.2);
+        }
+        
+        .btn {
+            background-color: #4285f4;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+        }
+        
+        .btn:hover {
+            background-color: #3367d6;
+        }
+        
+        .btn i {
+            margin-right: 8px;
+        }
+        
+        .btn-secondary {
+            background-color: #fff;
+            color: #4285f4;
+            border: 1px solid #4285f4;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .status-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-top: 24px;
+        }
+        
+        .status-card {
+            background-color: white;
+            padding: 16px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+            text-align: center;
+        }
+        
+        .status-value {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 8px 0;
+        }
+        
+        .status-label {
+            color: #757575;
+            font-size: 14px;
+        }
+        
+        .free {
+            color: #4CAF50;
+        }
+        
+        .occupied {
+            color: #f44336;
+        }
+        
+        .system-status {
+            display: flex;
+            align-items: center;
+            margin-top: 16px;
+            padding: 12px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+        }
+        
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            background-color: #4CAF50;
+            border-radius: 50%;
+            margin-right: 8px;
+            display: inline-block;
+        }
+        
+        .active .status-indicator {
+            background-color: #4CAF50;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 10px rgba(76, 175, 80, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(76, 175, 80, 0);
+            }
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .modal-header {
+            padding: 16px 24px;
+            border-bottom: 1px solid #eaeaea;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-title {
+            font-size: 18px;
+            font-weight: 500;
+        }
+        
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+        
+        .close-btn:hover {
+            color: #333;
+        }
+        
+        .modal-body {
+            padding: 24px;
+        }
+        
+        .qr-code {
+            width: 200px;
+            height: 200px;
+            margin: 20px auto;
+            background-image: url('https://placehold.co/200x200/4285f4/ffffff?text=QR+CODE');
+            background-size: cover;
+            border-radius: 8px;
+        }
+        
+        .payment-info {
+            margin: 20px 0;
+            padding: 16px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        
+        .total-amount {
+            font-size: 24px;
+            font-weight: bold;
+            color: #4285f4;
+            text-align: center;
+            margin: 16px 0;
+        }
+        
+        .exit-form {
+            margin-top: 16px;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 16px;
+            margin-top: auto;
+            color: #757575;
+            font-size: 14px;
+            background-color: white;
+            border-top: 1px solid #eaeaea;
+        }
+        
+        @media (max-width: 768px) {
+            .parking-view-container {
+                height: 300px;
+            }
+            
+            .status-panel {
+                grid-template-columns: 1fr;
+            }
+            
+            .qr-code {
+                width: 150px;
+                height: 150px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>
+            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 12px;">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M12 6v6l4 2"></path>
+            </svg>
+            Smart Parking Management System
+        </h1>
+    </div>
+    
+    <div class="container">
+        <div class="card">
+            <div class="card-header">
+                Parking Lot Monitoring
+                <span id="current-time">--:--:--</span>
+            </div>
+            <div class="card-body">
+                <img src="{{ url_for('video_feed') }}" alt="Parking Slots">
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                Vehicle Management
+            </div>
+            <div class="card-body">
+                <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 300px;">
+                        <h3 style="margin-bottom: 16px; color: #555;">Vehicle Entry</h3>
+                        <form id="entry-form">
+                            <div class="form-group">
+                                <label for="vehicle-id">Vehicle ID / License Plate</label>
+                                <input type="text" id="vehicle-id" placeholder="Enter vehicle ID or license plate" required>
+                            </div>
+                            
+                            <button type="submit" class="btn">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                                Record Entry
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <div style="flex: 1; min-width: 300px;">
+                        <h3 style="margin-bottom: 16px; color: #555;">Vehicle Exit</h3>
+                        <form id="exit-form">
+                            <div class="form-group">
+                                <label for="exit-vehicle-id">Vehicle ID / License Plate</label>
+                                <input type="text" id="exit-vehicle-id" placeholder="Enter vehicle ID to exit" required>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-secondary">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                    <polyline points="12 5 19 12 12 19"></polyline>
+                                </svg>
+                                Process Exit
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- QR Payment Modal -->
+    <div id="qr-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Parking Payment</div>
+                <button class="close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p style="text-align: center; margin-bottom: 16px;">Scan QR code to pay for parking</p>
+                
+                <div class="qr-code" id="payment-qr"></div>
+                
+                <div class="payment-info">
+                    <div class="info-row">
+                        <span>Vehicle:</span>
+                        <span id="payment-vehicle">ABC-1234</span>
+                    </div>
+                    <div class="info-row">
+                        <span>Parking Slot:</span>
+                        <span id="payment-slot">P5</span>
+                    </div>
+                    <div class="info-row">
+                        <span>Entry Time:</span>
+                        <span id="payment-entry">10:30 AM</span>
+                    </div>
+                    <div class="info-row">
+                        <span>Exit Time:</span>
+                        <span id="payment-exit">1:45 PM</span>
+                    </div>
+                    <div class="info-row">
+                        <span>Parking Duration:</span>
+                        <span id="payment-duration">3h 15m</span>
+                    </div>
+                </div>
+                
+                <div class="total-amount">
+                    Total: $12.50
+                </div>
+                
+                <button id="confirm-payment" class="btn" style="width: 100%;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    Confirm Payment & Open Gate
+                </button>
+                
+                <p style="text-align: center; margin-top: 16px; font-size: 14px; color: #757575;">
+                    Payment will be processed automatically when QR is scanned
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        Smart Parking System &copy; 2025 | Backend services: Flask, YOLO, DeepSORT, EasyOCR, Homography
+    </footer>
+
+    <script>
+        // Mock data for parking slots
+        const totalSlots = 20;
+        let occupiedSlots = 8;
+        let freeSlots = totalSlots - occupiedSlots;
+        
+        // Store vehicle entry records
+        const vehicleRecords = new Map();
+        
+        // Initialize parking slots
+        function initializeParkingSlots() {
+            const overlay = document.getElementById('parking-overlay');
+            const slotPositions = [
+                { x: 10, y: 10 }, { x: 110, y: 10 }, { x: 210, y: 10 }, { x: 310, y: 10 },
+                { x: 10, y: 180 }, { x: 110, y: 180 }, { x: 210, y: 180 }, { x: 310, y: 180 },
+                { x: 10, y: 350 }, { x: 110, y: 350 }, { x: 210, y: 350 }, { x: 310, y: 350 },
+                { x: 800, y: 20 }, { x: 900, y: 20 }, { x: 1000, y: 20 }, { x: 1100, y: 20 },
+                { x: 800, y: 190 }, { x: 900, y: 190 }, { x: 1000, y: 190 }, { x: 1100, y: 190 }
+            ];
+            
+            // Randomly assign some slots as occupied
+            const occupiedIndices = new Set();
+            while (occupiedIndices.size < occupiedSlots) {
+                occupiedIndices.add(Math.floor(Math.random() * totalSlots));
+            }
+            
+            slotPositions.forEach((pos, index) => {
+                const slot = document.createElement('div');
+                slot.className = `parking-slot ${occupiedIndices.has(index) ? 'occupied' : ''}`;
+                slot.style.left = `${pos.x}px`;
+                slot.style.top = `${pos.y}px`;
+                slot.textContent = `P${index + 1}`;
+                slot.dataset.slotId = `P${index + 1}`;
+                
+                if (occupiedIndices.has(index)) {
+                    const vehicleId = `ABC${1000 + index}`;
+                    slot.setAttribute('data-status', 'occupied');
+                    slot.setAttribute('data-vehicle', vehicleId);
+                    
+                    // Create entry record
+                    const entryTime = new Date(Date.now() - Math.random() * 8 * 60 * 60 * 1000); // Up to 8 hours ago
+                    vehicleRecords.set(vehicleId, {
+                        vehicleId,
+                        slotId: `P${index + 1}`,
+                        entryTime,
+                        status: 'parked'
+                    });
+                } else {
+                    slot.setAttribute('data-status', 'free');
+                }
+                
+                // Add click event to show vehicle info
+                slot.addEventListener('click', function() {
+                    if (this.getAttribute('data-status') === 'occupied') {
+                        const vehicleId = this.getAttribute('data-vehicle');
+                        alert(`Vehicle: ${vehicleId}\nSlot: ${this.dataset.slotId}\nStatus: Parked`);
+                    }
+                });
+                
+                overlay.appendChild(slot);
+            });
+        }
+        
+        // Update statistics
+        function updateStatistics() {
+            document.getElementById('free-slots').textContent = freeSlots;
+            document.getElementById('occupied-slots').textContent = occupiedSlots;
+            document.getElementById('total-slots').textContent = totalSlots;
+            document.getElementById('occupancy-rate').textContent = `${Math.round((occupiedSlots / totalSlots) * 100)}%`;
+        }
+        
+        // Update current time
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('current-time').textContent = now.toLocaleTimeString();
+        }
+        
+        // Format duration
+        function formatDuration(ms) {
+            const totalMinutes = Math.floor(ms / 60000);
+            const hours = Math.floor(totalMinutes / 60);
+            const minutes = totalMinutes % 60;
+            return `${hours}h ${minutes}m`;
+        }
+        
+        // Calculate parking fee
+        function calculateParkingFee(entryTime, exitTime) {
+            const durationHours = (exitTime - entryTime) / (1000 * 60 * 60);
+            const baseRate = 4.00; // $4 per hour
+            const minimumFee = 2.00;
+            
+            let fee = durationHours * baseRate;
+            
+            // Apply minimum fee
+            if (fee < minimumFee) {
+                fee = minimumFee;
+            }
+            
+            // Round to nearest 0.25
+            fee = Math.ceil(fee * 4) / 4;
+            
+            return fee.toFixed(2);
+        }
+        
+        // Show QR payment modal
+        function showQrPaymentModal(vehicleId, slotId, entryTime) {
+            const exitTime = new Date();
+            const duration = exitTime - entryTime;
+            const fee = calculateParkingFee(entryTime, exitTime);
+            
+            // Update modal content
+            document.getElementById('payment-vehicle').textContent = vehicleId;
+            document.getElementById('payment-slot').textContent = slotId;
+            document.getElementById('payment-entry').textContent = entryTime.toLocaleTimeString();
+            document.getElementById('payment-exit').textContent = exitTime.toLocaleTimeString();
+            document.getElementById('payment-duration').textContent = formatDuration(duration);
+            document.querySelector('.total-amount').textContent = `Total: $${fee}`;
+            
+            // Show modal
+            document.getElementById('qr-modal').style.display = 'flex';
+            
+            // Simulate QR code generation
+            const qr = document.getElementById('payment-qr');
+            qr.style.backgroundImage = `url('https://placehold.co/200x200/4285f4/ffffff?text=${vehicleId}')`;
+        }
+        
+        // Close modal
+        function closeQrModal() {
+            document.getElementById('qr-modal').style.display = 'none';
+        }
+        
+        // Simulate real-time updates from background processes
+        function simulateBackgroundProcesses() {
+            // In a real implementation, this would receive data from:
+            // - YOLO for object detection (cars)
+            // - DeepSORT for tracking vehicles
+            // - Homography for transforming coordinates between camera view and actual parking layout
+            // - EasyOCR for license plate recognition
+            
+            setInterval(() => {
+                // Simulate occasional changes in parking status
+                if (Math.random() > 0.7) {
+                    const slots = document.querySelectorAll('.parking-slot');
+                    const randomSlot = slots[Math.floor(Math.random() * slots.length)];
+                    
+                    if (randomSlot.getAttribute('data-status') === 'free' && occupiedSlots < totalSlots) {
+                        // Car parked
+                        const vehicleId = `XYZ${Math.floor(1000 + Math.random() * 9000)}`;
+                        randomSlot.classList.add('occupied');
+                        randomSlot.setAttribute('data-status', 'occupied');
+                        randomSlot.setAttribute('data-vehicle', vehicleId);
+                        
+                        // Create entry record
+                        vehicleRecords.set(vehicleId, {
+                            vehicleId,
+                            slotId: randomSlot.dataset.slotId,
+                            entryTime: new Date(),
+                            status: 'parked'
+                        });
+                        
+                        occupiedSlots++;
+                        freeSlots--;
+                    } else if (randomSlot.getAttribute('data-status') === 'occupied' && occupiedSlots > 0) {
+                        // Car about to leave - trigger exit process
+                        const vehicleId = randomSlot.getAttribute('data-vehicle');
+                        const record = vehicleRecords.get(vehicleId);
+                        
+                        if (record) {
+                            showQrPaymentModal(vehicleId, record.slotId, record.entryTime);
+                            
+                            // After payment confirmation, remove the car
+                            document.getElementById('confirm-payment').onclick = function() {
+                                randomSlot.classList.remove('occupied');
+                                randomSlot.setAttribute('data-status', 'free');
+                                randomSlot.removeAttribute('data-vehicle');
+                                vehicleRecords.delete(vehicleId);
+                                
+                                occupiedSlots--;
+                                freeSlots++;
+                                updateStatistics();
+                                closeQrModal();
+                                
+                                alert(`Vehicle ${vehicleId} has exited. Gate opened.`);
+                            };
+                        }
+                    }
+                    
+                    updateStatistics();
+                }
+            }, 5000);
+        }
+        
+        // Form submission for entry
+        document.getElementById('entry-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const vehicleId = document.getElementById('vehicle-id').value.trim();
+            
+            if (!vehicleId) {
+                alert('Please enter a vehicle ID or license plate');
+                return;
+            }
+            
+            // Find a random free slot
+            const freeSlots = document.querySelectorAll('.parking-slot[data-status="free"]');
+            if (freeSlots.length === 0) {
+                alert('Sorry, no parking spaces available');
+                return;
+            }
+            
+            const randomSlot = freeSlots[Math.floor(Math.random() * freeSlots.length)];
+            const slotId = randomSlot.dataset.slotId;
+            
+            // Assign vehicle to slot
+            randomSlot.classList.add('occupied');
+            randomSlot.setAttribute('data-status', 'occupied');
+            randomSlot.setAttribute('data-vehicle', vehicleId);
+            
+            // Create entry record
+            vehicleRecords.set(vehicleId, {
+                vehicleId,
+                slotId,
+                entryTime: new Date(),
+                status: 'parked'
+            });
+            
+            occupiedSlots++;
+            freeSlots--;
+            updateStatistics();
+            
+            alert(`Vehicle ${vehicleId} parked in slot ${slotId}. Entry recorded.`);
+            document.getElementById('vehicle-id').value = '';
+        });
+        
+        // Form submission for exit
+        document.getElementById('exit-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const vehicleId = document.getElementById('exit-vehicle-id').value.trim();
+            
+            if (!vehicleId) {
+                alert('Please enter a vehicle ID or license plate');
+                return;
+            }
+            
+            const record = vehicleRecords.get(vehicleId);
+            if (!record || record.status !== 'parked') {
+                alert(`Vehicle ${vehicleId} not found in the parking lot`);
+                return;
+            }
+            
+            // Find the slot and remove the vehicle
+            const slot = document.querySelector(`.parking-slot[data-vehicle="${vehicleId}"]`);
+            if (slot) {
+                showQrPaymentModal(vehicleId, record.slotId, record.entryTime);
+                
+                // After payment confirmation, remove the car
+                document.getElementById('confirm-payment').onclick = function() {
+                    slot.classList.remove('occupied');
+                    slot.setAttribute('data-status', 'free');
+                    slot.removeAttribute('data-vehicle');
+                    vehicleRecords.delete(vehicleId);
+                    
+                    occupiedSlots--;
+                    freeSlots++;
+                    updateStatistics();
+                    closeQrModal();
+                    
+                    alert(`Vehicle ${vehicleId} has exited. Gate opened.`);
+                    document.getElementById('exit-vehicle-id').value = '';
+                };
+            }
+            
+            document.getElementById('exit-vehicle-id').value = '';
+        });
+        
+        // Close modal when clicking on X or outside
+        document.querySelector('.close-btn').addEventListener('click', closeQrModal);
+        document.getElementById('qr-modal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeQrModal();
+            }
+        });
+        
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeParkingSlots();
+            updateStatistics();
+            updateTime();
+            simulateBackgroundProcesses();
+            
+            // Update time every second
+            setInterval(updateTime, 1000);
+        });
+    </script>
+</body>
+</html>
+

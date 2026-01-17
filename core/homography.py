@@ -11,28 +11,33 @@ parking_spots=spot_data['spots'].tolist()
 h_data=np.load('data/homography_data.npz')
 M=h_data['H']
 
-def mapping():
-    # Convert centroids to BEV coordinates
-    occupancy = [False] * len(parking_spots)
-    points_original = np.array(vehicle_centroids_original, dtype=np.float32).reshape(-1, 1, 2)
-    if len(points_original) > 0:
-        points_bev = cv2.perspectiveTransform(points_original, M)
-        points_bev = points_bev.reshape(-1, 2)  # (N, 2)
+def mapping(test_points=vehicle_centroids_original, highlight_mode=False):
+    contains = [False] * len(parking_spots)
+    test_points = np.array(test_points, dtype=np.float32)
+    if not highlight_mode:
+        test_points = test_points.reshape(-1, 1, 2)
+        if len(test_points) > 0:
+            points_bev = cv2.perspectiveTransform(test_points, M)
+            points_bev = points_bev.reshape(-1, 2)  # (N, 2)
+        else:
+            points_bev = np.array([])
     else:
-        points_bev = np.array([])
+        points_bev = test_points.reshape(-1, 2)
 
     # Check occupancy per slot
+    last_containing = None
     for idx, spot in enumerate(parking_spots):
         for (cx_bev, cy_bev) in points_bev:
             if point_in_polygon((cx_bev, cy_bev), spot):
-                occupancy[idx] = True
+                contains[idx] = True
+                last_containing = idx
                 break
-    return occupancy, points_bev
+    return contains, points_bev, last_containing
 
-def draw_bev(occupancy,points_bev):
+def draw_bev(occupancy,points_bev,hightlight):
     # Create BEV canvas
     top_view = layout_base.copy()
-    top_view=drawspots(parking_spots, occupancy, top_view)
+    top_view=drawspots(parking_spots, occupancy, top_view, hightlight)
 
     # Optionally: draw vehicle positions in BEV
     for (cx_bev, cy_bev) in points_bev:

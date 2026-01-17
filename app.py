@@ -1,7 +1,7 @@
 import cv2
 import time
 import threading
-from flask import Flask, render_template, Response, jsonify, request
+from flask import Flask, render_template, Response, jsonify, request, redirect, url_for
 from core.detector import Vehicle,Plate
 from core.ocr_processor import ocr
 from core.plate_extract import get_plate
@@ -28,10 +28,11 @@ track_plate_map = {}         # track_id -> plate_number
 track_last_ocr_frame = {}    # track_id -> last frame when OCR was run
 frame_count = 0
 latest_frame = None
+h_slot_num=None
 
 def start_processing():
     """Background thread for video processing"""
-    global latest_frame, frame_count
+    global latest_frame, frame_count, h_slot_num
     while True:
         ret, frame = cap.read()
         if not ret:
@@ -49,7 +50,7 @@ def start_processing():
 
             for box, track_id, conf in zip(boxes, track_ids, confidences):
                 x1, y1, x2, y2 = box
-                cx, cy = (x1 + x2) // 2, (2 * (y2 - y1) // 3) + y1
+                cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
                 vehicle_centroids_original.append((cx, cy))
                 track_ids_list.append(track_id)
 
@@ -86,8 +87,8 @@ def start_processing():
                 current_plate = track_plate_map.get(track_id)
                 update_db(track_id,current_plate)
 
-        occupancy, points_bev = mapping()
-        top_view=draw_bev(occupancy,points_bev)
+        occupancy, points_bev, _ = mapping()
+        top_view=draw_bev(occupancy,points_bev,h_slot_num)
         latest_frame = cv2.imencode('.jpg', top_view)[1].tobytes()
 
 @app.route('/')
@@ -99,6 +100,15 @@ def index():
 # def kiosk():
 #     return render_template('kiosk.html')
 
+@app.route("/hightlight_slot",methods=["GET","POST"])
+def highlight_slot():
+    global h_slot_num
+    if request.method=="POST":
+        if request.form.get("Select_btn")=="Enter":
+            h_slot_num=int(request.form['select_slot']) - 1
+        elif request.form.get("Desel_btn")=="Reset":
+            h_slot_num=None
+    return redirect(url_for('index'))
 
 @app.route('/video_feed')
 def video_feed():
@@ -116,7 +126,24 @@ def generate_frames():
                    b'Content-Type: image/jpeg\r\n\r\n' + latest_frame + b'\r\n')
         time.sleep(0.1)
 
+@app.route('/click_handler', methods=['POST'])
+def handle_click():
+    global h_slot_num
+    data = request.get_json()
+    x = data.get('x')
+    y = data.get('y')
+    _,_,slot=mapping([(x,y)],True)
+    if slot is not None:
+        h_slot_num = slot
+        print(f"Clicked inside slot {slot}")
+    else:
+        h_slot_num = None
+        print("Click not inside any parking spot")
+    return jsonify({"status": "received", "x": x, "y": y})
+    #print(f"User clicked at ({x}, {y}) on the displayed image")
+    
 
+   
 # @app.route('/data')
 # def get_data():
 #     return jsonify(parking_data)
