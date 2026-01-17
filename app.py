@@ -1,11 +1,13 @@
 import cv2
 import time
 import threading
+import signal
+import sys
 from flask import Flask, render_template, Response, jsonify, request, redirect, url_for
 from core.detector import Vehicle,Plate
 from core.ocr_processor import ocr
 from core.plate_extract import get_plate
-from core.database import create_db, update_db, get_db
+from core.database import create_db, update_db, get_db, db_cleanup
 from core.homography import vehicle_centroids_original, track_ids_list, mapping, draw_bev
 
 # Initialize Flask app
@@ -30,6 +32,11 @@ frame_count = 0
 latest_frame = None
 h_slot_num=None
 
+def signal_handler(_sig, _frame):
+    print('\nKeyboard Interrupt was detected.')
+    db_cleanup()
+    sys.exit(0)
+
 def start_processing():
     """Background thread for video processing"""
     global latest_frame, frame_count, h_slot_num
@@ -37,6 +44,7 @@ def start_processing():
         ret, frame = cap.read()
         if not ret:
             print("End of stream or error.")
+            db_cleanup()
             break
         frame_count += 1
 
@@ -163,6 +171,7 @@ def handle_click():
 #     })
 
 if __name__ == '__main__':
+    signal.signal(signal.SIGINT, signal_handler)
     # Start background processing thread
     thread = threading.Thread(target=start_processing, daemon=True)
     thread.start()

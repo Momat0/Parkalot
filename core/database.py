@@ -1,6 +1,7 @@
 import sqlite3
 import os
 import datetime
+import pandas
 
 DB_PATH = "data/test.db"
 def create_db():
@@ -46,3 +47,17 @@ def get_db():
     for row in conn.execute("SELECT * FROM car_logs"):
         print(row)
     conn.close()
+
+def db_cleanup():
+    print("Dumping database to CSV")
+    if os.path.exists(DB_PATH):
+        conn = sqlite3.connect(DB_PATH)
+        df = pandas.read_sql_query("select * from car_logs", conn)
+        df.to_csv(f'vehicle_logs/{datetime.datetime.now()}.csv')
+        try:
+            os.remove(DB_PATH)
+            print(f"File '{DB_PATH}' has been deleted.")
+        except PermissionError:
+            print(f"Permission denied: could not delete file '{DB_PATH}'.")
+        except Exception as e:
+            print(f"An error occurred: {e}")
