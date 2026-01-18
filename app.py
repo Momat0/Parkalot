@@ -66,8 +66,13 @@ def start_processing():
                     track_plate_map[track_id] is None or
                     frame_count - track_last_ocr_frame.get(track_id, -9999) >= FRAME_SKIP
                 )
-                _,_,slot=mapping([(cx,cy)],True)
+                _,_,slot_raw=mapping([(cx,cy)],True)
+                try:
+                    slot = int(slot_raw) if slot_raw is not None else 9999
+                except (ValueError, TypeError):
+                    slot = 9999
                 plate_text = None
+                
                 if should_ocr and plate_crop is not None:
                     plate_text = ocr(plate_crop)
                     track_plate_map[track_id] = {'plate_text':plate_text,'slot_id':slot}
