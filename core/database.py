@@ -11,33 +11,35 @@ def create_db():
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 plate_number TEXT,
                 track_id INTEGER UNIQUE,
+                slot_id INTEGER,
                 first_seen TIMESTAMP,
                 last_seen TIMESTAMP
             )
         """)
         conn.close()
 
-def update_db(track_id,current_plate):
+def update_db(track_id,current_plate,slot):
     now = datetime.datetime.now()
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
-    cursor.execute("SELECT plate_number FROM car_logs WHERE track_id = ?", (int(track_id),))
+    cursor.execute("SELECT plate_number, slot_id FROM car_logs WHERE track_id = ?", (int(track_id),))
     row = cursor.fetchone()
-
     if row:
         # Already exists: update last_seen always
         cursor.execute("UPDATE car_logs SET last_seen = ? WHERE track_id = ?", (now, int(track_id)))
         # Only update plate_number if we now have a valid one and DB has NULL/placeholder
-        if current_plate and current_plate.strip() and (row[0] is None or row[0].strip() == "" or "Recognizing" in row[0]):
+        if current_plate and current_plate.strip() and (row[0] is None or row[0].strip() == "" or len(row[0].strip())<6 or "Recognizing" in row[0]):
             cursor.execute("UPDATE car_logs SET plate_number = ? WHERE track_id = ?", (current_plate.strip(), int(track_id)))
+        if int(slot)!=9999 and (row[1] == 9999 or row[1] is None):
+            cursor.execute("UPDATE car_logs SET slot_id = ? WHERE track_id = ?", (int(slot), int(track_id)))
     else:
         # First time seeing this track
         # Only insert if we have a plate, otherwise insert with NULL but allow future update
         plate_to_store = current_plate.strip() if current_plate and current_plate.strip() else None
         cursor.execute("""
-            INSERT INTO car_logs (plate_number, track_id, first_seen, last_seen)
-            VALUES (?, ?, ?, ?)
-        """, (plate_to_store, int(track_id), now, now))
+            INSERT INTO car_logs (plate_number, track_id, first_seen, last_seen, slot_id)
+            VALUES (?, ?, ?, ?, ?)
+        """, (plate_to_store, int(track_id), now, now,int(slot)))
     conn.commit()
     conn.close()
 

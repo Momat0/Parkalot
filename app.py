@@ -66,16 +66,15 @@ def start_processing():
                     track_plate_map[track_id] is None or
                     frame_count - track_last_ocr_frame.get(track_id, -9999) >= FRAME_SKIP
                 )
-
+                _,_,slot=mapping([(cx,cy)],True)
                 plate_text = None
                 if should_ocr and plate_crop is not None:
-                    ocr_result = ocr(plate_crop)
-                    plate_text = ocr_result
-                    track_plate_map[track_id] = plate_text
+                    plate_text = ocr(plate_crop)
+                    track_plate_map[track_id] = {'plate_text':plate_text,'slot_id':slot}
                     track_last_ocr_frame[track_id] = frame_count
 
                 # Get current plate from map
-                plate_text = track_plate_map.get(track_id, "Recognizing...")
+                plate_text = track_plate_map.get(track_id,{}).get('plate_text', "Recognizing...")
 
                 # Label
                 label = f"ID:{track_id} | {plate_text}"
@@ -84,8 +83,9 @@ def start_processing():
                 cv2.putText(frame, label, (x1, y1 - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 1)
 
                 # Update database
-                current_plate = track_plate_map.get(track_id)
-                update_db(track_id,current_plate)
+                current_plate = track_plate_map.get(track_id,{}).get('plate_text')
+                current_slot = track_plate_map.get(track_id,{}).get('slot_id',9999)
+                update_db(track_id,current_plate,current_slot)
 
         occupancy, points_bev, _ = mapping(vehicle_centroids_original)
         top_view=draw_bev(occupancy,points_bev,h_slot_num)
