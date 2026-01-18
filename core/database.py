@@ -53,7 +53,12 @@ def db_cleanup():
     if os.path.exists(DB_PATH):
         conn = sqlite3.connect(DB_PATH)
         df = pandas.read_sql_query("select * from car_logs", conn)
-        df.to_csv(f'vehicle_logs/{datetime.datetime.now()}.csv')
+        conn.close()
+
+        timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        csv_path = f"vehicle_logs/{timestamp}.csv"
+
+        df.to_csv(csv_path, index=False)
         try:
             os.remove(DB_PATH)
             print(f"File '{DB_PATH}' has been deleted.")
