@@ -8,7 +8,7 @@ parking_spots=spot_data['spots'].tolist()
 h_data=np.load('data/homography_data.npz')
 M=h_data['H']
 
-def mapping(test_points, highlight_mode=False):
+def mapping(test_points, highlight_mode=False,transform_anyway=False):
     contains = [False] * len(parking_spots)
     test_points = np.array(test_points, dtype=np.float32)
     if not highlight_mode:
@@ -19,7 +19,11 @@ def mapping(test_points, highlight_mode=False):
         else:
             points_bev = np.array([])
     else:
-        points_bev = test_points.reshape(-1, 2)
+        if transform_anyway:
+            test_points = np.array(test_points, dtype=np.float32).reshape(-1, 1, 2)
+            points_bev = cv2.perspectiveTransform(test_points, M).reshape(-1, 2)
+        else:
+            points_bev = test_points.reshape(-1, 2)
 
     # Check occupancy per slot
     last_containing = None
