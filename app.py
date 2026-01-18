@@ -6,7 +6,7 @@ from core.detector import Vehicle,Plate
 from core.ocr_processor import ocr
 from core.plate_extract import get_plate
 from core.database import create_db, update_db, get_db
-from core.homography import vehicle_centroids_original, track_ids_list, mapping, draw_bev
+from core.homography import mapping, draw_bev
 
 # Initialize Flask app
 app = Flask(__name__)
@@ -34,6 +34,7 @@ def start_processing():
     """Background thread for video processing"""
     global latest_frame, frame_count, h_slot_num
     while True:
+        vehicle_centroids_original = []
         ret, frame = cap.read()
         if not ret:
             print("End of stream or error.")
@@ -52,7 +53,6 @@ def start_processing():
                 x1, y1, x2, y2 = box
                 cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
                 vehicle_centroids_original.append((cx, cy))
-                track_ids_list.append(track_id)
 
                 # Draw bounding box and label
                 cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
@@ -87,7 +87,7 @@ def start_processing():
                 current_plate = track_plate_map.get(track_id)
                 update_db(track_id,current_plate)
 
-        occupancy, points_bev, _ = mapping()
+        occupancy, points_bev, _ = mapping(vehicle_centroids_original)
         top_view=draw_bev(occupancy,points_bev,h_slot_num)
         latest_frame = cv2.imencode('.jpg', top_view)[1].tobytes()
 

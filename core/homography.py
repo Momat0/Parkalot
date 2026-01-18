@@ -3,15 +3,12 @@ import numpy as np
 from core.slot_detector import point_in_polygon
 from utils.draw_utils import layout_base, drawspots
 
-vehicle_centroids_original = []
-track_ids_list = []
-
 spot_data=np.load('data/saved_spots.npz')
 parking_spots=spot_data['spots'].tolist()
 h_data=np.load('data/homography_data.npz')
 M=h_data['H']
 
-def mapping(test_points=vehicle_centroids_original, highlight_mode=False):
+def mapping(test_points, highlight_mode=False):
     contains = [False] * len(parking_spots)
     test_points = np.array(test_points, dtype=np.float32)
     if not highlight_mode:
