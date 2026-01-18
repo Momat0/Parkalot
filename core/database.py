@@ -21,15 +21,15 @@ def update_db(track_id,current_plate):
     now = datetime.datetime.now()
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
-    cursor.execute("SELECT first_seen FROM car_logs WHERE track_id = ?", (track_id,))
+    cursor.execute("SELECT plate_number FROM car_logs WHERE track_id = ?", (int(track_id),))
     row = cursor.fetchone()
 
     if row:
         # Already exists: update last_seen always
-        cursor.execute("UPDATE car_logs SET last_seen = ? WHERE track_id = ?", (now, track_id))
+        cursor.execute("UPDATE car_logs SET last_seen = ? WHERE track_id = ?", (now, int(track_id)))
         # Only update plate_number if we now have a valid one and DB has NULL/placeholder
         if current_plate and current_plate.strip() and (row[0] is None or row[0].strip() == "" or "Recognizing" in row[0]):
-            cursor.execute("UPDATE car_logs SET plate_number = ? WHERE track_id = ?", (current_plate.strip(), track_id))
+            cursor.execute("UPDATE car_logs SET plate_number = ? WHERE track_id = ?", (current_plate.strip(), int(track_id)))
     else:
         # First time seeing this track
         # Only insert if we have a plate, otherwise insert with NULL but allow future update
@@ -37,7 +37,7 @@ def update_db(track_id,current_plate):
         cursor.execute("""
             INSERT INTO car_logs (plate_number, track_id, first_seen, last_seen)
             VALUES (?, ?, ?, ?)
-        """, (plate_to_store, track_id, now, now))
+        """, (plate_to_store, int(track_id), now, now))
     conn.commit()
     conn.close()
 
