@@ -1,39 +1,34 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Parking Management System</title>
-    
+{% extends "base.html" %}
 
-</head>
-<body>
+{% block title %}Parking Management System{% endblock %}
+
+{% block content %}
     <div id="video-container" style="position: relative; display: inline-block;">
-        <img id = "video-feed" src="{{ url_for('video_feed') }}" alt="Parking Slots">
-        </div>
+        <img id="video-feed" src="{{ url_for('video_feed') }}" alt="Parking Slots">
     </div>
     
-    <form method = "post" action="/hightlight_slot">
-        <input type="text" name = "select_slot">
-        <input type="submit" name = "Select_btn" value="Enter">
-        <input type="submit" name = "Desel_btn" value="Reset">
+    <form method="post" action="/highlight_slot">
+        <input type="text" name="select_slot">
+        <input type="submit" name="Select_btn" value="Enter">
+        <input type="submit" name="Desel_btn" value="Reset">
     </form>
+{% endblock %}
 
+{% block scripts %}
     <script>
         document.getElementById('video-feed').addEventListener('click', function(e) {
-        const rect = this.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
+            const rect = this.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
 
-        console.log('Clicked at:', x, y);
+            console.log('Clicked at:', x, y);
 
-        // Optional: Send to Flask backend
-        fetch('/click_handler', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ x: x, y: y })
-    });
-});
-</script>
-</body>
-</html>
+            // Optional: Send to Flask backend
+            fetch('/click_handler', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ x: x, y: y })
+            });
+        }); 
+    </script>
+{% endblock %}

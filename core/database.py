@@ -49,6 +49,7 @@ def update_db(track_id,current_plate,slot):
 
 def get_db():
     conn = sqlite3.connect(DB_PATH)
-    for row in conn.execute("SELECT * FROM car_logs"):
-        print(row)
+    conn.row_factory = sqlite3.Row
+    rows = conn.execute("SELECT * FROM car_logs").fetchall()
     conn.close()
+    return rows

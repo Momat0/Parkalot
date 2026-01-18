@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<h2>Car Logs – Admin Panel</h2>
+
+<table border="1" cellpadding="8" cellspacing="0">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Plate Number</th>
+            <th>Track ID</th>
+            <th>First Seen</th>
+            <th>Last Seen</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in rows %}
+        <tr>
+            <td>{{ row.id }}</td>
+            <td>{{ row.plate_number or "N/A" }}</td>
+            <td>{{ row.track_id }}</td>
+            <td>{{ row.first_seen }}</td>
+            <td>{{ row.last_seen }}</td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="5">No records found.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

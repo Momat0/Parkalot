@@ -100,6 +100,11 @@ def start_processing():
 def index():
     return render_template('index.html')
 
+@app.route('/admin')
+def admin():
+    rows = get_db()
+    return render_template('admin.html', rows=rows)
+
 
 # @app.route('/kiosk')
 # def kiosk():
