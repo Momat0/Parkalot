@@ -106,21 +106,6 @@ def admin():
     rows = get_db()
     return render_template('admin.html', rows=rows)
 
-
-# @app.route('/kiosk')
-# def kiosk():
-#     return render_template('kiosk.html')
-
-@app.route("/hightlight_slot",methods=["GET","POST"])
-def highlight_slot():
-    global h_slot_num
-    if request.method=="POST":
-        if request.form.get("Select_btn")=="Enter":
-            h_slot_num=int(request.form['select_slot']) - 1
-        elif request.form.get("Desel_btn")=="Reset":
-            h_slot_num=None
-    return redirect(url_for('index'))
-
 @app.route('/video_feed')
 def video_feed():
     return Response(
