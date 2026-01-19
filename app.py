@@ -32,7 +32,7 @@ h_slot_num=None
 
 def start_processing():
     """Background thread for video processing"""
-    global latest_frame, frame_count, h_slot_num
+    global latest_frame, frame_count, h_slot_num, raw_frame
     while True:
         vehicle_centroids_original = []
         ret, frame = cap.read()
@@ -94,6 +94,7 @@ def start_processing():
 
         occupancy, points_bev, _ = mapping(vehicle_centroids_original)
         top_view=draw_bev(occupancy,points_bev,h_slot_num)
+        raw_frame = cv2.imencode('.jpg', frame)[1].tobytes()
         latest_frame = cv2.imencode('.jpg', top_view)[1].tobytes()
 
 @app.route('/')
@@ -127,6 +128,12 @@ def video_feed():
         mimetype='multipart/x-mixed-replace; boundary=frame'
     )
 
+@app.route('/raw_footage')
+def video_feed():
+    return Response(
+        generate_frames_raw(),
+        mimetype='multipart/x-mixed-replace; boundary=frame'
+    )
 
 def generate_frames():
     while True:
@@ -134,6 +141,14 @@ def generate_frames():
         if latest_frame is not None:
             yield (b'--frame\r\n'
                    b'Content-Type: image/jpeg\r\n\r\n' + latest_frame + b'\r\n')
+        time.sleep(0.1)
+
+def generate_frames_raw():
+    while True:
+        global raw_frame
+        if raw_frame is not None:
+            yield (b'--frame\r\n'
+                   b'Content-Type: image/jpeg\r\n\r\n' + raw_frame + b'\r\n')
         time.sleep(0.1)
 
 @app.route('/click_handler', methods=['POST'])
@@ -150,27 +165,7 @@ def handle_click():
         h_slot_num = None
         print("Click not inside any parking spot")
     return jsonify({"status": "received", "x": x, "y": y})
-    #print(f"User clicked at ({x}, {y}) on the displayed image")
     
-
-   
-# @app.route('/data')
-# def get_data():
-#     return jsonify(parking_data)
-
-
-# @app.route('/search')
-# def search_vehicle():
-#     plate_query = request.args.get('plate', '').lower()
-#     results = [v for v in parking_data["vehicles"] if plate_query in v["plate"].lower()]
-#     return jsonify(results)
-
-# @app.route('/slots')
-# def get_slots():
-#     return jsonify({
-#         "occupancy": parking_data["occupancy"],
-#         "free_count": parking_data["free_slots"]
-#     })
 
 if __name__ == '__main__':
     # Start background processing thread
