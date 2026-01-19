@@ -67,8 +67,8 @@ def get_record(slot):
     for row in rows:
         row_dict = dict(row)
         try:
-            first = datetime.datetime.strptime(row_dict['first_seen'], '%Y-%m-%d %H:%M:%S')
-            last = datetime.datetime.strptime(row_dict['last_seen'], '%Y-%m-%d %H:%M:%S')
+            first = datetime.datetime.strptime(row_dict['first_seen'], '%Y-%m-%d %H:%M:%S.%f')
+            last = datetime.datetime.strptime(row_dict['last_seen'], '%Y-%m-%d %H:%M:%S.%f')
             diff_minutes = (last - first).total_seconds() / 60
             row_dict['duration_minutes'] = int(diff_minutes)
         except (TypeError, ValueError, KeyError):
