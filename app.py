@@ -129,7 +129,7 @@ def video_feed():
     )
 
 @app.route('/raw_footage')
-def video_feed():
+def raw_video_feed():
     return Response(
         generate_frames_raw(),
         mimetype='multipart/x-mixed-replace; boundary=frame'
