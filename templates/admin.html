@@ -5,7 +5,11 @@
 {% block content %}
 <h2>Car Logs – Admin Panel</h2>
 <div id="raw-video-container" style="position: relative; display: inline-block;">
-        <img id="raw-feed" src="{{ url_for('raw_footage') }}" alt="Camera View">
+        <img id="raw-feed"
+        src="{{ url_for('raw_footage') }}"
+        alt="Camera View"
+        style="width: 720px; height: auto; border: 1px solid #ccc;">
+
 </div>
 <table border="1" cellpadding="8" cellspacing="0">
     <thead>
