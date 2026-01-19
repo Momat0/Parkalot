@@ -53,3 +53,26 @@ def get_db():
     rows = conn.execute("SELECT * FROM car_logs").fetchall()
     conn.close()
     return rows
+
+def get_record(slot):
+    try:
+        slot_int = int(slot)
+    except (ValueError, TypeError):
+        return []
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    rows = conn.execute("SELECT * FROM car_logs where slot_id = ?",(slot_int),).fetchall()
+    conn.close()
+    result = []
+    for row in rows:
+        row_dict = dict(row)
+        try:
+            first = datetime.strptime(row_dict['first_seen'], '%Y-%m-%d %H:%M:%S')
+            last = datetime.strptime(row_dict['last_seen'], '%Y-%m-%d %H:%M:%S')
+            diff_minutes = (last - first).total_seconds() / 60
+            row_dict['duration_minutes'] = int(diff_minutes)
+        except (TypeError, ValueError, KeyError):
+            row_dict['duration_minutes'] = None
+        result.append(row_dict)
+    
+    return result

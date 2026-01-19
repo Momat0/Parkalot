@@ -5,7 +5,7 @@ from flask import Flask, render_template, Response, jsonify, request, redirect, 
 from core.detector import Vehicle,Plate
 from core.ocr_processor import ocr
 from core.plate_extract import get_plate
-from core.database import create_db, update_db, get_db
+from core.database import create_db, update_db, get_db, get_record
 from core.homography import mapping, draw_bev
 
 # Initialize Flask app
@@ -166,6 +166,11 @@ def handle_click():
         print("Click not inside any parking spot")
     return jsonify({"status": "received", "x": x, "y": y})
     
+@app.route('/get_slot_info')
+def get_slot_info():
+    global h_slot_num
+    rows = get_record(h_slot_num)
+    return render_template('index.html', rows=rows)
 
 if __name__ == '__main__':
     # Start background processing thread

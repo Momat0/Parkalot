@@ -8,10 +8,32 @@
     </div>
     
     <form method="post" action="/highlight_slot">
-        <input type="text" name="select_slot">
-        <input type="submit" name="Select_btn" value="Enter">
+        <!-- <input type="text" name="select_slot"> -->
+        <!-- <input type="submit" name="Select_btn" value="Enter"> -->
         <input type="submit" name="Desel_btn" value="Reset">
     </form>
+    <table border="1" cellpadding="8" cellspacing="0">
+    <thead>
+        <tr>
+            <th>Plate Number</th>
+            <th>Slot ID</th>
+            <th>Parked Time (Minutes)</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in rows %}
+        <tr>
+            <td>{{ row.plate_number or "N/A" }}</td>
+            <td>{{ row.slot_id }}</td>
+            <td>{{ row.duration_minutes }}</td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="3">No records found.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+    </table>
 {% endblock %}
 
 {% block scripts %}
