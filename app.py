@@ -169,8 +169,10 @@ def handle_click():
 @app.route('/get_slot_info')
 def get_slot_info():
     global h_slot_num
+    if h_slot_num is None:
+        return jsonify([])
     rows = get_record(h_slot_num)
-    return render_template('index.html', rows=rows)
+    return jsonify(rows)
 
 if __name__ == '__main__':
     # Start background processing thread
