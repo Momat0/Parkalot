@@ -61,7 +61,7 @@ def get_record(slot):
         return []
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
-    rows = conn.execute("SELECT * FROM car_logs where slot_id = ?",(slot_int),).fetchall()
+    rows = conn.execute("SELECT * FROM car_logs where slot_id = ?",(slot_int,)).fetchall()
     conn.close()
     result = []
     for row in rows:
