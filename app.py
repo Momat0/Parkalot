@@ -4,6 +4,7 @@ import threading
 import signal
 import sys
 from flask import Flask, render_template, Response, jsonify, request, redirect, url_for
+from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user,current_user
 from core.detector import Vehicle,Plate
 from core.ocr_processor import ocr
 from core.plate_extract import get_plate
@@ -19,6 +20,22 @@ detectPlate = Plate()
 INPUT_SOURCE = r"static/bike.mp4"                     # 0 for webcam, or path to video file
 
 FRAME_SKIP = 60                       # Run OCR every N frames per track to reduce load
+
+app.secret_key = 'nVYk1Y3dR2Zr9uH5tQf8XwLzC0Bv4sA7'  # Change this to a random secret key in production
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = 'login'
+
+# Simple user class (replace with DB users later)
+class User(UserMixin):
+    def __init__(self, id):
+        self.id = id
+
+users = {'admin': {'password': 'password'}}  # Demo; hash passwords in production
+
+@login_manager.user_loader
+def load_user(user_id):
+    return User(user_id)
 
 create_db()
 # Load video
@@ -104,12 +121,32 @@ def start_processing():
         top_view=draw_bev(occupancy,points_bev,h_slot_num)
         raw_frame = cv2.imencode('.jpg', frame)[1].tobytes()
         latest_frame = cv2.imencode('.jpg', top_view)[1].tobytes()
+        
 
 @app.route('/')
 def index():
     return render_template('index.html', rows=[])
 
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        username = request.form['username']
+        password = request.form['password']
+        if username in users and users[username]['password'] == password:
+            user = User(username)
+            login_user(user)
+            return redirect(url_for('admin'))
+        return 'Invalid credentials'
+    return render_template('login.html')
+
+@app.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    return redirect(url_for('index'))
+
 @app.route('/admin')
+@login_required
 def admin():
     rows = get_db()
     return render_template('admin.html', rows=rows)
