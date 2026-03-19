@@ -5,7 +5,7 @@ import signal
 import sys
 from flask import Flask, render_template, Response, jsonify, request, redirect, url_for
 from core.detector import Vehicle,Plate
-from core.ocr_pipeline.ocr_processor import ocr
+from core.ocr_processor import ocr
 from core.plate_extract import get_plate
 from core.database import create_db, update_db, get_db, get_record, db_cleanup
 from core.homography import mapping, draw_bev
@@ -16,7 +16,7 @@ app = Flask(__name__)
 detectVehicle = Vehicle()
 detectPlate = Plate()
         
-INPUT_SOURCE = r"static\bike.mp4"                     # 0 for webcam, or path to video file
+INPUT_SOURCE = r"static/bike.mp4"                     # 0 for webcam, or path to video file
 
 FRAME_SKIP = 60                       # Run OCR every N frames per track to reduce load
 

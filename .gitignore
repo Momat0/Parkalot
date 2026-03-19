@@ -9,3 +9,5 @@ static/shreed_photography/*
 static/bike.mp4
 vehicle_logs/*
 models/ocr/*
+*/__pycache__/*
+
