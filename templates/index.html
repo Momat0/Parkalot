@@ -3,50 +3,70 @@
 {% block title %}Top View | Parking Kiosk{% endblock %}
 
 {% block content %}
-    <div class="video-card">
+<div class="container-fluid">
+  <div class="row">
+    <!-- LEFT column: live view -->
+    <div class="col-lg-6">
+      <!-- Live top view -->
+      <div class="video-card mb-3">
         <div class="px-3 py-2 bg-light border-bottom d-flex justify-content-between align-items-center">
-            <span class="fw-bold small text-uppercase text-secondary">Live Top View (BEV)</span>
-            <span class="badge rounded-pill bg-success">System Online</span>
+          <span class="fw-bold small text-uppercase text-secondary">Live Top View (BEV)</span>
+          <span class="badge rounded-pill bg-success">System Online</span>
         </div>
         <div id="video-container" style="position: relative; line-height: 0;">
-            <img id="video-feed" src="{{ url_for('video_feed') }}" alt="Parking Slots" style="max-width: 100%; height: auto; cursor: pointer;">
+          <img id="video-feed" src="{{ url_for('video_feed') }}" alt="Parking Slots"
+               style="max-width: 100%; height: auto; cursor: pointer;">
         </div>
-    </div>
-    <div class="mb-3 position-relative">
-        <input type="text" id="plate-search" class="form-control" placeholder="Search Plate Number (e.g. BA 12)..." autocomplete="off">
-        <ul id="search-results" class="list-group position-absolute w-100 shadow-sm d-none" style="z-index: 1000;"></ul>
-    </div>
-    <div class="w-100" style="max-width: 900px;">
-        <div class="card shadow-sm border-0">
-            <div class="card-header bg-white fw-bold">Slot Occupancy Details</div>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0 text-center" id="vehicle-table">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Plate Number</th>
-                            <th>Slot ID</th>
-                            <th>Parked Duration</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for row in rows %}
-                        <tr>
-                            <td class="fw-bold text-primary">{{ row.plate_number or "N/A" }}</td>
-                            <td><span class="badge bg-dark">Slot {{ row.slot_id }}</span></td>
-                            <td>{{ row.duration_minutes }} mins</td>
-                        </tr>
-                        {% else %}
-                        <tr>
-                            <td colspan="3" class="text-muted py-4">Click a slot on the map to view data</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+      </div>
     </div>
 
+      
 
+    <!-- RIGHT column: optional (you can leave empty or put extra info here) -->
+    <div class="col-lg-6">
+      <!-- Search bar -->
+      <div class="mb-3 position-relative">
+        <input type="text" id="plate-search" class="form-control"
+               placeholder="Search Plate Number (e.g. BA 12)..." autocomplete="off">
+        <ul id="search-results"
+            class="list-group position-absolute w-100 shadow-sm d-none"
+            style="z-index: 1000;"></ul>
+      </div>
+
+      <!-- Slot Occupancy table -->
+      <div class="card shadow-sm border-0">
+        <div class="card-header bg-white fw-bold">Slot Occupancy Details</div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 text-center" id="vehicle-table">
+            <thead class="table-light">
+              <tr>
+                <th>Plate Number</th>
+                <th>Slot ID</th>
+                <th>Parked Duration</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in rows %}
+              <tr>
+                <td class="fw-bold text-primary">{{ row.plate_number or "N/A" }}</td>
+                <td><span class="badge bg-dark">Slot {{ row.slot_id }}</span></td>
+                <td>{{ row.duration_minutes }} mins</td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="3" class="text-muted py-4">Click a slot on the map to view data</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div id="payment-container" class="mt-3 text-center d-none">
+        <button id="payment-btn" class="btn btn-success btn-lg">Pay for Parking</button>
+        </div>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
@@ -81,6 +101,14 @@
                     <td>${row.duration_minutes || '0'} mins</td>
                 </tr>
             `).join('');
+
+        // Show/hide payment button
+        const paymentContainer = document.getElementById('payment-container');
+        if (rows.length > 0) {
+            paymentContainer.classList.remove('d-none');
+        } else {
+            paymentContainer.classList.add('d-none');
+        }
     }
 </script>
 <script>

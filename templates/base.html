@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}PLMS Pro{% endblock %}</title>
+    <title>{% block title %}PLMS{% endblock %}</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
@@ -38,7 +38,7 @@
 <body>
     <nav class="navbar navbar-expand-lg navbar-light bg-white">
         <div class="container">
-            <a class="navbar-brand fw-bold text-primary" href="/">PLMS PRO</a>
+            <a class="navbar-brand fw-bold text-primary" href="/">PLL</a>
             <div class="navbar-nav ms-auto">
                 <a class="nav-link {% if request.path == '/' %}active fw-bold{% endif %}" href="/">Live Kiosk</a>
                 <a class="nav-link {% if request.path == '/admin' %}active fw-bold{% endif %}" href="/admin">Admin Panel</a>

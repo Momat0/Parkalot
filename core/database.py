@@ -100,19 +100,22 @@ def db_cleanup():
 def search_plates(query):
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
-    # Finds any plate containing the query string
-    sql = "SELECT * FROM car_logs WHERE plate_number LIKE ? LIMIT 10"
-    rows = conn.execute(sql, (f'%{query}%',)).fetchall()
+    
+    # Transform 'B12' into '%B%1%2%' for fuzzy matching
+    fuzzy_query = '%' + '%'.join(list(query)) + '%'
+    
+    # Using LIKE with the fuzzy pattern handles middle and skipping search
+    sql = "SELECT * FROM car_logs WHERE plate_number LIKE ? ORDER BY last_seen DESC LIMIT 10"
+    rows = conn.execute(sql, (fuzzy_query,)).fetchall()
     conn.close()
     
-    # Reuse your existing duration calculation logic
     result = []
     for row in rows:
         row_dict = dict(row)
         try:
-            # Note: Ensure these format strings match your update_db storage format
-            first = datetime.datetime.fromisoformat(row_dict['first_seen'])
-            last = datetime.datetime.fromisoformat(row_dict['last_seen'])
+            # Duration calculation as seen in your existing get_record function
+            first = datetime.datetime.strptime(row_dict['first_seen'], '%Y-%m-%d %H:%M:%S.%f')
+            last = datetime.datetime.strptime(row_dict['last_seen'], '%Y-%m-%d %H:%M:%S.%f')
             row_dict['duration_minutes'] = round((last - first).total_seconds() / 60, 2)
         except:
             row_dict['duration_minutes'] = 0
