@@ -1,34 +1,52 @@
 {% extends "base.html" %}
 
-{% block title %}Parking Management System{% endblock %}
+{% block title %}Top View | Parking Kiosk{% endblock %}
 
 {% block content %}
-    <div id="video-container" style="position: relative; display: inline-block;">
-        <img id="video-feed" src="{{ url_for('video_feed') }}" alt="Parking Slots">
+    <div class="video-card">
+        <div class="px-3 py-2 bg-light border-bottom d-flex justify-content-between align-items-center">
+            <span class="fw-bold small text-uppercase text-secondary">Live Top View (BEV)</span>
+            <span class="badge rounded-pill bg-success">System Online</span>
+        </div>
+        <div id="video-container" style="position: relative; line-height: 0;">
+            <img id="video-feed" src="{{ url_for('video_feed') }}" alt="Parking Slots" style="max-width: 100%; height: auto; cursor: pointer;">
+        </div>
     </div>
-    
-    <table border="1" cellpadding="8" cellspacing="0" id="vehicle-table">
-    <thead>
-        <tr>
-            <th>Plate Number</th>
-            <th>Slot ID</th>
-            <th>Parked Time (Minutes)</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for row in rows %}
-        <tr>
-            <td>{{ row.plate_number or "N/A" }}</td>
-            <td>{{ row.slot_id }}</td>
-            <td>{{ row.duration_minutes }}</td>
-        </tr>
-        {% else %}
-        <tr>
-            <td colspan="3">No records found.</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-    </table>
+    <div class="mb-3 position-relative">
+        <input type="text" id="plate-search" class="form-control" placeholder="Search Plate Number (e.g. BA 12)..." autocomplete="off">
+        <ul id="search-results" class="list-group position-absolute w-100 shadow-sm d-none" style="z-index: 1000;"></ul>
+    </div>
+    <div class="w-100" style="max-width: 900px;">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white fw-bold">Slot Occupancy Details</div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 text-center" id="vehicle-table">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Plate Number</th>
+                            <th>Slot ID</th>
+                            <th>Parked Duration</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                        <tr>
+                            <td class="fw-bold text-primary">{{ row.plate_number or "N/A" }}</td>
+                            <td><span class="badge bg-dark">Slot {{ row.slot_id }}</span></td>
+                            <td>{{ row.duration_minutes }} mins</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="3" class="text-muted py-4">Click a slot on the map to view data</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+
 {% endblock %}
 
 {% block scripts %}
@@ -41,46 +59,78 @@
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
 
-        // Send click to set h_slot_num
         fetch('/click_handler', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ x: x, y: y })
         })
-        .then(() => {
-            // Now fetch updated records for the selected slot
-            return fetch('/get_slot_info');
-        })
+        .then(() => fetch('/get_slot_info'))
         .then(response => response.json())
-        .then(rows => {
-            updateTable(rows);
-        })
-        .catch(err => console.error('Fetch error:', err));
+        .then(rows => updateTable(rows))
+        .catch(err => console.error('Error:', err));
     });
 
     function updateTable(rows) {
         if (!tableBody) return;
-        tableBody.innerHTML = '';
-        if (rows.length === 0) {
-            tableBody.innerHTML = `<tr><td colspan="3">No records found.</td></tr>`;
+        tableBody.innerHTML = rows.length === 0 
+            ? `<tr><td colspan="3" class="text-muted py-4">No vehicle records found for this slot.</td></tr>`
+            : rows.map(row => `
+                <tr>
+                    <td class="fw-bold text-primary">${row.plate_number || 'N/A'}</td>
+                    <td><span class="badge bg-dark">Slot ${row.slot_id}</span></td>
+                    <td>${row.duration_minutes || '0'} mins</td>
+                </tr>
+            `).join('');
+    }
+</script>
+<script>
+const searchInput = document.getElementById('plate-search');
+    const resultsList = document.getElementById('search-results');
+
+    searchInput.addEventListener('input', function() {
+        const query = this.value.trim();
+        
+        // Hide suggestions if query is too short
+        if (query.length < 2) {
+            resultsList.classList.add('d-none');
             return;
         }
-        rows.forEach(row => {
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td>${row.plate_number || 'N/A'}</td>
-                <td>${row.slot_id}</td>
-                <td>${row.duration_minutes || 'N/A'}</td>
-            `;
-            tableBody.appendChild(tr);
-        });
-    }
 
-    // Optional: Initial load
-    window.addEventListener('load', () => {
-        fetch('/get_slot_info')
-            .then(r => r.json())
-            .then(updateTable);
+        // Fetch recommendations from the new Flask endpoint
+        fetch(`/api/search?q=${encodeURIComponent(query)}`)
+            .then(response => response.json())
+            .then(data => {
+                resultsList.innerHTML = '';
+                if (data.length > 0) {
+                    resultsList.classList.remove('d-none');
+                    data.forEach(item => {
+                        const li = document.createElement('li');
+                        li.className = 'list-group-item list-group-item-action d-flex justify-content-between align-items-center';
+                        li.style.cursor = 'pointer';
+                        li.innerHTML = `
+                            <span><strong>${item.plate_number || 'UNKNOWN'}</strong></span>
+                            <span class="badge bg-primary rounded-pill">Slot ${item.slot_id}</span>
+                        `;
+                        
+                        li.onclick = () => {
+                            searchInput.value = item.plate_number;
+                            resultsList.classList.add('d-none');
+                            updateTable([item]); // Uses your existing updateTable function
+                        };
+                        resultsList.appendChild(li);
+                    });
+                } else {
+                    resultsList.classList.add('d-none');
+                }
+            })
+            .catch(err => console.error('Search error:', err));
+    });
+
+    // Close recommendations when clicking outside the search box
+    document.addEventListener('click', function(e) {
+        if (!searchInput.contains(e.target) && !resultsList.contains(e.target)) {
+            resultsList.classList.add('d-none');
+        }
     });
 </script>
 {% endblock %}

@@ -3,54 +3,54 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <title>{% block title %}My Website{% endblock %}</title>
-    {% block head %}
-    <!-- Additional head elements can be added here -->
-    {% endblock %}
+    <title>{% block title %}PLMS Pro{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f9fa;
+            margin: 0;
+            padding: 0;
+        }
+        .navbar {
+            box-shadow: 0 2px 4px rgba(0,0,0,.05);
+            margin-bottom: 2rem;
+        }
+        /* This ensures everything inside the wrapper is centered */
+        .page-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center; 
+            width: 100%;
+            padding: 0 15px 50px 15px;
+        }
+        .video-card {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            overflow: hidden;
+            margin-bottom: 2rem;
+            border: 1px solid #dee2e6;
+        }
+    </style>
 </head>
 <body>
-    <nav class="navbar navbar-expand-lg bg-body-tertiary">
-  <div class="container-fluid">
-    <a class="navbar-brand" href="#">PLMS</a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavAltMarkup" aria-controls="navbarNavAltMarkup" aria-expanded="false" aria-label="Toggle navigation">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="navbarNavAltMarkup">
-      <div class="navbar-nav">
-        <a class="nav-link active" aria-current="page" href="/">Kiosk</a>
-        <a class="nav-link" href="admin">Admin</a>
-      </div>
-    </div>
-  </div>
-</nav>
-    <style>
-    body {
-        margin: 0;
-        min-height: 100vh;
-        display: flex;
-        justify-content: center;   /* horizontal center */
-        align-items: flex-start;   /* keep content from sticking to exact middle vertically */
-        background: #f5f5f5;
-    }
+    <nav class="navbar navbar-expand-lg navbar-light bg-white">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-primary" href="/">PLMS PRO</a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link {% if request.path == '/' %}active fw-bold{% endif %}" href="/">Live Kiosk</a>
+                <a class="nav-link {% if request.path == '/admin' %}active fw-bold{% endif %}" href="/admin">Admin Panel</a>
+            </div>
+        </div>
+    </nav>
 
-    .page-wrapper {
-        width: 100%;
-        max-width: 1100px;   /* controls how wide your pages can get */
-        padding: 20px;
-        box-sizing: border-box;
-    }
-</style>
-   
     <div class="page-wrapper">
-    {% block content %}
-    <!-- Main content goes here -->
-    {% endblock %}
+        {% block content %}{% endblock %}
     </div>
-    {% block scripts %}
-    <!-- Additional scripts can be added here -->
-    {% endblock %}
-    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js" integrity="sha384-I7E8VVD/ismYTF4hNIPjVp/Zjvgyol6VFvRkX/vR+Vc4jQkC+hVqc2pM8ODewa9r" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.min.js" integrity="sha384-G/EV+4j2dNv+tEPo3++6LCgdCROaejBqfUeNjuKAiuXbjrxilcCdDz6ZAVfHWe1Y" crossorigin="anonymous"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    {% block scripts %}{% endblock %}
 </body>
 </html>

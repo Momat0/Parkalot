@@ -7,7 +7,7 @@ from flask import Flask, render_template, Response, jsonify, request, redirect, 
 from core.detector import Vehicle,Plate
 from core.ocr_processor import ocr
 from core.plate_extract import get_plate
-from core.database import create_db, update_db, get_db, get_record, db_cleanup
+from core.database import create_db, update_db, get_db, get_record, db_cleanup, search_plates
 from core.homography import mapping, draw_bev
 
 # Initialize Flask app
@@ -127,6 +127,13 @@ def raw_footage():
         generate_frames_raw(),
         mimetype='multipart/x-mixed-replace; boundary=frame'
     )
+@app.route('/api/search')
+def api_search():
+    q = request.args.get('q', '')
+    if len(q) < 2:  # Only search if user typed 2+ characters
+        return jsonify([])
+    results = search_plates(q)
+    return jsonify(results)
 
 def generate_frames():
     while True:
