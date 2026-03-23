@@ -65,6 +65,7 @@ def start_processing():
     global latest_frame, frame_count, h_slot_num, raw_frame
     while True:
         vehicle_centroids_original = []
+        vehicle_class_ids = []
         ret, frame = cap.read()
         if not ret:
             print("End of stream or error.")
@@ -84,6 +85,9 @@ def start_processing():
                 x1, y1, x2, y2 = box
                 cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
                 vehicle_centroids_original.append((cx, cy))
+
+                class_id = int(results[0].boxes.cls.cpu().numpy()[list(track_ids).index(track_id)])
+                vehicle_class_ids.append(class_id)
 
                 # Draw bounding box and label
                 cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
@@ -124,7 +128,7 @@ def start_processing():
                 update_db(track_id,current_plate,current_slot)
 
         occupancy, points_bev, _ = mapping(vehicle_centroids_original)
-        top_view=draw_bev(occupancy,points_bev,h_slot_num)
+        top_view = draw_bev(occupancy, points_bev, h_slot_num, vehicle_class_ids)
         raw_frame = cv2.imencode('.jpg', frame)[1].tobytes()
         latest_frame = cv2.imencode('.jpg', top_view)[1].tobytes()
         
