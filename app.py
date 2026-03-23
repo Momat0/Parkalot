@@ -10,6 +10,7 @@ from core.ocr_pipeline.ocr_processor import ocr
 from core.plate_extract import get_plate
 from core.database import create_db, update_db, get_db, get_record, db_cleanup, search_plates
 from core.homography import mapping, draw_bev
+from core.qrgen import generate_emvco_qr, generate_qr_image
 
 # Initialize Flask app
 app = Flask(__name__)
@@ -20,6 +21,11 @@ detectPlate = Plate()
 INPUT_SOURCE = r"static/bike.mp4"                     # 0 for webcam, or path to video file
 
 FRAME_SKIP = 60                       # Run OCR every N frames per track to reduce load
+
+PARKING_RATE_PER_MIN = 2.0   # NPR per minute — adjust as needed
+MERCHANT_ID    = "PARKINGKIOSK01"
+MERCHANT_NAME  = "Parking Kiosk"
+CITY           = "Kathmandu"
 
 app.secret_key = 'nVYk1Y3dR2Zr9uH5tQf8XwLzC0Bv4sA7'  # Change this to a random secret key in production
 login_manager = LoginManager()
@@ -210,6 +216,41 @@ def get_slot_info():
         return jsonify([])
     rows = get_record(h_slot_num)
     return jsonify(rows)
+
+@app.route('/generate_payment_qr', methods=['POST'])
+def generate_payment_qr():
+    data = request.get_json()
+    plate_number     = data.get('plate_number', 'UNKNOWN')
+    slot_id          = data.get('slot_id', 'N/A')
+    duration_minutes = data.get('duration_minutes', 0)
+
+    try:
+        duration_minutes = float(duration_minutes) if duration_minutes else 0
+    except (ValueError, TypeError):
+        duration_minutes = 0
+
+    amount = round(duration_minutes * PARKING_RATE_PER_MIN, 2)
+    amount = max(amount, 10.0)  # Minimum charge NPR 10
+
+    purchase_order_id = f"SLOT{slot_id}-{plate_number.replace(' ', '')}".upper()[:25]
+
+    qr_string = generate_emvco_qr(
+        amount_npr=amount,
+        merchant_id=MERCHANT_ID,
+        merchant_name=MERCHANT_NAME,
+        city=CITY,
+        purchase_order_id=purchase_order_id
+    )
+    qr_base64 = generate_qr_image(qr_string)
+
+    return jsonify({
+        "qr_base64": qr_base64,
+        "amount": amount,
+        "plate_number": plate_number,
+        "slot_id": slot_id,
+        "duration_minutes": round(duration_minutes, 2),
+        "order_id": purchase_order_id
+    })
 
 if __name__ == '__main__':
     signal.signal(signal.SIGINT, signal_handler)

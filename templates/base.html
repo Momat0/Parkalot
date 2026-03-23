@@ -4,44 +4,269 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}PLMS{% endblock %}</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
+        :root {
+            --green-dark:   #1a7a4a;
+            --green-mid:    #28a745;
+            --green-light:  #f0fdf4;
+            --green-border: #bbf7d0;
+            --surface:      #ffffff;
+            --page-bg:      #f4f7f5;
+            --text-primary: #0f2d1e;
+            --text-muted:   #6b7c74;
+            --radius-card:  14px;
+            --radius-sm:    8px;
+            --shadow-card:  0 2px 12px rgba(0,0,0,0.07);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
         body {
             font-family: 'Inter', sans-serif;
-            background-color: #f8f9fa;
+            background-color: var(--page-bg);
             margin: 0;
             padding: 0;
+            color: var(--text-primary);
         }
+
+        /* ── Navbar ── */
         .navbar {
-            box-shadow: 0 2px 4px rgba(0,0,0,.05);
-            margin-bottom: 2rem;
+            background: linear-gradient(135deg, var(--green-dark), var(--green-mid)) !important;
+            box-shadow: 0 2px 16px rgba(26,122,74,0.25);
+            padding: 0.75rem 0;
+            margin-bottom: 0;
         }
-        /* This ensures everything inside the wrapper is centered */
-        .page-wrapper {
+
+        .navbar-brand {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: #ffffff !important;
+            letter-spacing: 0.01em;
             display: flex;
-            flex-direction: column;
-            align-items: center; 
-            width: 100%;
-            padding: 0 15px 50px 15px;
+            align-items: center;
+            gap: 8px;
         }
+
+        .navbar-brand::before {
+            content: '';
+            display: inline-block;
+            width: 28px;
+            height: 28px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 7px;
+            border: 1.5px solid rgba(255,255,255,0.35);
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Cpath d='M3 9h18M9 21V9'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: 16px;
+        }
+
+        .nav-link {
+            color: rgba(255,255,255,0.8) !important;
+            font-size: 0.875rem;
+            font-weight: 500;
+            padding: 0.4rem 0.85rem !important;
+            border-radius: var(--radius-sm);
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            color: #ffffff !important;
+            background: rgba(255,255,255,0.15);
+        }
+
+        .nav-link.active {
+            font-weight: 600;
+        }
+
+        /* ── Page layout ── */
+        .page-wrapper {
+            padding: 2rem 1rem 3rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* ── Cards ── */
+        .card {
+            border: 1px solid #e2ede8 !important;
+            border-radius: var(--radius-card) !important;
+            box-shadow: var(--shadow-card) !important;
+            background: var(--surface) !important;
+        }
+
+        .card-header {
+            background: #fafcfb !important;
+            border-bottom: 1px solid #e8f0eb !important;
+            border-radius: var(--radius-card) var(--radius-card) 0 0 !important;
+            font-weight: 600;
+            font-size: 0.875rem;
+            color: var(--text-primary);
+            padding: 0.75rem 1.1rem;
+        }
+
         .video-card {
-            background: #fff;
-            border-radius: 12px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            background: var(--surface);
+            border-radius: var(--radius-card);
+            box-shadow: var(--shadow-card);
             overflow: hidden;
-            margin-bottom: 2rem;
-            border: 1px solid #dee2e6;
+            border: 1px solid #e2ede8;
+        }
+
+        .video-card .px-3 {
+            background: #fafcfb !important;
+            border-bottom: 1px solid #e8f0eb !important;
+        }
+
+        /* ── Table ── */
+        .table {
+            font-size: 0.875rem;
+        }
+
+        .table thead th {
+            font-size: 0.78rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            background: #f6faf7 !important;
+            border-bottom: 1px solid #e2ede8;
+            padding: 0.65rem 1rem;
+        }
+
+        .table td {
+            padding: 0.7rem 1rem;
+            border-color: #f0f4f1;
+            vertical-align: middle;
+        }
+
+        .table-hover tbody tr:hover {
+            background-color: var(--green-light);
+        }
+
+        /* ── Badges ── */
+        .badge.bg-dark {
+            background: #1a3328 !important;
+            font-weight: 500;
+            font-size: 0.72rem;
+            letter-spacing: 0.02em;
+        }
+
+        .badge.bg-success {
+            background: var(--green-mid) !important;
+        }
+
+        /* ── Search input ── */
+        .form-control {
+            border-color: #d1ddd6;
+            border-radius: var(--radius-sm);
+            font-size: 0.875rem;
+            padding: 0.55rem 0.9rem;
+            box-shadow: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .form-control:focus {
+            border-color: var(--green-mid);
+            box-shadow: 0 0 0 3px rgba(40,167,69,0.12);
+            outline: none;
+        }
+
+        /* ── Search results dropdown ── */
+        #search-results {
+            border: 1px solid #d1ddd6;
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            top: calc(100% + 4px);
+        }
+
+        #search-results .list-group-item {
+            font-size: 0.875rem;
+            border-color: #f0f4f1;
+            padding: 0.6rem 0.9rem;
+        }
+
+        #search-results .list-group-item:hover {
+            background: var(--green-light);
+        }
+
+        /* ── Pay button ── */
+        #payment-btn {
+            background: linear-gradient(135deg, var(--green-dark), var(--green-mid));
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            padding: 0.65rem 2rem;
+            box-shadow: 0 4px 14px rgba(26,122,74,0.3);
+            transition: transform 0.15s, box-shadow 0.15s;
+            letter-spacing: 0.01em;
+        }
+
+        #payment-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(26,122,74,0.38);
+        }
+
+        #payment-btn:active {
+            transform: translateY(0);
+        }
+
+        /* ── Footer strip ── */
+        .page-footer {
+            text-align: center;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            padding: 1.5rem;
+            border-top: 1px solid #e2ede8;
+            margin-top: 2rem;
+            background: var(--surface);
+        }
+
+        /* ── Status badge in navbar ── */
+        .nav-status {
+            font-size: 0.72rem;
+            font-weight: 500;
+            background: rgba(255,255,255,0.18);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 20px;
+            padding: 3px 10px;
+            margin-left: 6px;
+            letter-spacing: 0.02em;
+        }
+
+        /* ── Responsive tweak ── */
+        @media (max-width: 768px) {
+            .page-wrapper { padding: 1rem 0.75rem 2rem; }
         }
     </style>
 </head>
 <body>
-    <nav class="navbar navbar-expand-lg navbar-light bg-white">
+
+    <nav class="navbar navbar-expand-lg">
         <div class="container">
-            <a class="navbar-brand fw-bold text-primary" href="/">Parking Lot Logger</a>
-            <div class="navbar-nav ms-auto">
-                <a class="nav-link {% if request.path == '/' %}active fw-bold{% endif %}" href="/">Live Kiosk</a>
-                <a class="nav-link {% if request.path == '/admin' %}active fw-bold{% endif %}" href="/admin">Admin Panel</a>
+            <a class="navbar-brand" href="/">Parking Lot Logger</a>
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#navMenu" style="filter: invert(1);">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navMenu">
+                <ul class="navbar-nav ms-auto align-items-center gap-1">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="/">
+                            <i class="bi bi-camera-video me-1"></i>Live Kiosk
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path == '/admin' %}active{% endif %}" href="/admin">
+                            <i class="bi bi-grid-3x3-gap me-1"></i>Admin Panel
+                        </a>
+                    </li>
+                </ul>
             </div>
         </div>
     </nav>
@@ -49,6 +274,10 @@
     <div class="page-wrapper">
         {% block content %}{% endblock %}
     </div>
+
+    <footer class="page-footer">
+        Parking Lot Management System &nbsp;&middot;&nbsp; &copy; {{ 2025 }}
+    </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     {% block scripts %}{% endblock %}
