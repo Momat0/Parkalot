@@ -1,3 +1,5 @@
+import os
+
 import cv2
 import time
 import threading
@@ -81,6 +83,8 @@ def start_processing():
             track_ids = results[0].boxes.id.cpu().numpy().astype(int)
             confidences = results[0].boxes.conf.cpu().numpy()
 
+            boxes_to_draw = []
+
             for box, track_id, conf in zip(boxes, track_ids, confidences):
                 x1, y1, x2, y2 = box
                 cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
@@ -90,9 +94,7 @@ def start_processing():
                 vehicle_class_ids.append(class_id)
 
                 # Draw bounding box and label
-                cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
-
-                v_crop=frame[y1:y2, x1:x2]
+                v_crop=frame[y1:y2, x1:x2].copy()
                 plate_crop=get_plate(v_crop)
                 # Only run OCR periodically per track
                 should_ocr = (
@@ -115,17 +117,19 @@ def start_processing():
 
                 # Get current plate from map
                 plate_text = track_plate_map.get(track_id,{}).get('plate_text', "Recognizing...")
-
-                # Label
-                label = f"ID:{track_id} | {plate_text}"
-                (w, h), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.6, 1)
-                cv2.rectangle(frame, (x1, y1 - 20), (x1 + w, y1), (0, 255, 0), -1)
-                cv2.putText(frame, label, (x1, y1 - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 1)
+                boxes_to_draw.append((x1, y1, x2, y2, track_id, plate_text))
 
                 # Update database
                 current_plate = track_plate_map.get(track_id,{}).get('plate_text')
                 current_slot = track_plate_map.get(track_id,{}).get('slot_id',9999)
                 update_db(track_id,current_plate,current_slot)
+        
+            for (x1, y1, x2, y2, track_id, plate_text) in boxes_to_draw:
+                cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
+                label = f"ID:{track_id} | {plate_text}"
+                (w, h), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.6, 1)
+                cv2.rectangle(frame, (x1, y1 - 20), (x1 + w, y1), (0, 255, 0), -1)
+                cv2.putText(frame, label, (x1, y1 - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 1)
 
         occupancy, points_bev, _ = mapping(vehicle_centroids_original)
         top_view = draw_bev(occupancy, points_bev, h_slot_num, vehicle_class_ids)
