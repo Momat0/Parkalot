@@ -22,7 +22,7 @@ model.eval()
 def recognize(img):
     # Preprocess EXACTLY like demo.py (use same resize)
     img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    img = cv2.resize(img, (100, 32), interpolation=cv2.INTER_LINEAR)
+    img = cv2.resize(img, (100, 50), interpolation=cv2.INTER_LINEAR)
     img = np.array(img, dtype=np.float32) / 255.0
     img = torch.from_numpy(img).unsqueeze(0).unsqueeze(0)  # [1, 1, 32, 100]
 

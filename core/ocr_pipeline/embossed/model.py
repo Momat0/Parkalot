@@ -14,7 +14,7 @@ class Model(nn.Module):
         opt = Namespace()
         opt.batch_size = 2
         opt.batch_max_length = 15
-        opt.imgH = 32
+        opt.imgH = 50
         opt.imgW = 100
         opt.character = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
         opt.num_class = 38
