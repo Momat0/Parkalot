@@ -1,116 +1,70 @@
 import numpy as np
-import torch
-import torch.nn as nn
-import torchvision.transforms as transforms
-from ultralytics import YOLO
+import cv2
+from core.detector import Character
 
-# ================= CONFIG =================
-Y_LINE_THRESHOLD = 15
-IMG_SIZE = (32, 32)
+detectChar = Character()
 
+def preprocess(plate_img):
+    resized = cv2.resize(plate_img, (480, 480), interpolation=cv2.INTER_LINEAR)
+    grayscaled = cv2.cvtColor(resized, cv2.COLOR_BGR2GRAY)
+    # Enhance contrast using CLAHE
+    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+    enhanced = clahe.apply(grayscaled)
+    return enhanced
 
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-checkpoint = torch.load("models/ocr/char_classifier.pth", map_location=device)
-# IMPORTANT: must match training folder order
-CLASS_NAMES =  checkpoint['class_names']
+def ocr(plate_img):
+    processed_frame = preprocess(plate_img)
 
+    if len(processed_frame.shape) == 2:      # grayscale H×W
+        processed_frame = cv2.cvtColor(processed_frame, cv2.COLOR_GRAY2RGB)
+    elif processed_frame.shape[2] == 1:      # H×W×1
+        processed_frame = cv2.cvtColor(processed_frame, cv2.COLOR_GRAY2RGB)
+    results = detectChar.detect(processed_frame)
 
+    detections = []
+    for result in results:
+        for box in result.boxes:
+            x1, y1, x2, y2 = box.xyxy[0].cpu().numpy()
+            xc = (x1 + x2) / 2  # Center x
+            yc = (y1 + y2) / 2  # Center y
+            cls = int(box.cls.cpu().numpy()[0])
+            char = result.names[cls]
+            detections.append((xc, yc, char))
 
-# ================= CNN MODEL =================
-class SimpleCNN(nn.Module):
-    def __init__(self, num_classes):
-        super().__init__()
-        self.features = nn.Sequential(
-            nn.Conv2d(1, 32, 3, padding=1),
-            nn.ReLU(),
-            nn.MaxPool2d(2),
-            nn.Conv2d(32, 64, 3, padding=1),
-            nn.ReLU(),
-            nn.MaxPool2d(2)
-        )
-        self.classifier = nn.Sequential(
-            nn.Flatten(),
-            nn.Linear(64 * 8 * 8, 256),
-            nn.ReLU(),
-            nn.Dropout(0.3),
-            nn.Linear(256, num_classes)
-        )
+    if not detections:
+        print("No characters detected.")
+    else:
+        detections = np.array(detections, dtype=object)
+        x_coords = detections[:, 0].astype(float)
+        y_coords = detections[:, 1].astype(float)
+        chars = detections[:, 2]
 
-    def forward(self, x):
-        return self.classifier(self.features(x))
+        # 🚀 Cluster by rows using k-means or simple thresholding
+        # Using threshold-based clustering for simplicity
+        def cluster_rows(y_coords, threshold=15):  # Adjust threshold based on image scale
+            sorted_indices = np.argsort(y_coords)
+            rows = []
+            current_row = []
+            for i in sorted_indices:
+                if not current_row or (y_coords[i] - y_coords[current_row[-1]]) < threshold:
+                    current_row.append(i)
+                else:
+                    rows.append(current_row)
+                    current_row = [i]
+            if current_row:
+                rows.append(current_row)
+            return rows
 
-# Load CNN
-cnn_model = SimpleCNN(len(CLASS_NAMES)).to(device)
-cnn_model.load_state_dict(checkpoint['model_state'])
-cnn_model.eval()
+        row_groups = cluster_rows(y_coords)
 
-# ================= YOLO DETECTOR =================
-char_detector = YOLO("models/ocr/yolo11s-charin-plateno-detect.pt")
+        # Build plate number row by row
+        plate_parts = []
+        for row_indices in row_groups:
+            row_dets = [(x_coords[i], chars[i]) for i in row_indices]
+            row_dets.sort(key=lambda x: x[0])  # Sort left to right
+            row_text = ''.join([char for _, char in row_dets])
+            plate_parts.append(row_text)
 
-# ================= TRANSFORM =================
-transform = transforms.Compose([
-    transforms.ToPILImage(),
-    transforms.Grayscale(),
-    transforms.Resize(IMG_SIZE),
-    transforms.ToTensor(),
-    transforms.Normalize((0.5,), (0.5,))
-])
-
-# ================= SORTING =================
-def sort_by_line_and_x(boxes):
-    boxes.sort(key=lambda b: b[1])
-    lines, current = [], []
-
-    for b in boxes:
-        if not current:
-            current.append(b)
-            continue
-
-        avg_y = np.mean([(x[1] + x[3]) / 2 for x in current])
-        cur_y = (b[1] + b[3]) / 2
-
-        if abs(cur_y - avg_y) < Y_LINE_THRESHOLD:
-            current.append(b)
-        else:
-            lines.append(current)
-            current = [b]
-
-    if current:
-        lines.append(current)
-
-    result = []
-    for line in lines:
-        line.sort(key=lambda b: b[0])
-        result.extend(line)
-
-    return result
-
-# ================= RECOGNITION =================
-def recognize_plate(img):
-    if img is None:
-        return "", None
-
-    det = char_detector.predict(img, conf=0.4, iou=0.5, verbose=False)
-    boxes = []
-
-    for b in det[0].boxes:
-        x1, y1, x2, y2 = map(int, b.xyxy[0])
-        crop = img[y1:y2, x1:x2]
-        if crop.size > 0:
-            boxes.append((x1, y1, x2, y2, crop))
-
-    boxes = sort_by_line_and_x(boxes)
-
-    plate_text = ""
-
-    for x1, y1, x2, y2, crop in boxes:
-        input_tensor = transform(crop).unsqueeze(0).to(device)
-
-        with torch.no_grad():
-            logits = cnn_model(input_tensor)
-            cls_id = logits.argmax(dim=1).item()
-            char = CLASS_NAMES[cls_id]
-
-        plate_text += char
-
-    return plate_text
+        # Combine rows (top to bottom)
+        plate_number = ' '.join(plate_parts)  # Use space or newline as separator
+        return plate_number

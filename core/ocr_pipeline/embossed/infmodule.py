@@ -4,7 +4,7 @@ import numpy as np
 from core.ocr_pipeline.embossed.model import Model  # your model file
 from core.ocr_pipeline.embossed.utils import AttnLabelConverter  # from deep-text-recognition-benchmark
 
-saved_model = "models/ocr/olddat_nospace.pth"
+saved_model = "models/ocr/dtrb.pth"
 character = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
 # Build model
