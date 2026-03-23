@@ -276,6 +276,26 @@
             li.onclick = () => {
               searchInput.value = item.plate_number;
               resultsList.classList.add('d-none');
+
+              // Trigger map highlight for the slot
+              fetch('/highlight_slot', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ slot_id: item.slot_id })
+              })
+              .then(r => r.json())
+              .then(data => {
+                if (data.success) {
+                  console.log(`Highlighted Slot ${item.slot_id}`);
+                  // Optional: brief visual feedback in UI
+                  const badge = li.querySelector('.badge');
+                  badge.classList.add('bg-warning', 'text-dark');
+                  setTimeout(() => badge.classList.remove('bg-warning', 'text-dark'), 800);
+                }
+              })
+              .catch(err => console.error('Highlight error:', err));
+
+              // Update the table as before
               updateTable([item]);
             };
             resultsList.appendChild(li);

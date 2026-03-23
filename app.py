@@ -207,8 +207,20 @@ def handle_click():
     else:
         h_slot_num = None
         print("Click not inside any parking spot")
-    return jsonify({"status": "received", "x": x, "y": y})
+    return jsonify({"status": "received", "x": x, "y": y})    
+
+@app.route('/highlight_slot', methods=['POST'])
+def highlight_slot():
+    global h_slot_num
+    data = request.get_json()
+    slot_id = data.get('slot_id')
     
+    if slot_id is None:
+        return jsonify({'error': 'slot_id required'}), 400
+    
+    h_slot_num = slot_id
+    return jsonify({'success': True, 'slot_id': slot_id})
+
 @app.route('/get_slot_info')
 def get_slot_info():
     global h_slot_num
