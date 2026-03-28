@@ -13,7 +13,7 @@ class Vehicle:
         return results
 
 class Plate:
-    def __init__(self, model_path="models/plate.pt"):
+    def __init__(self, model_path="models/plate.engine"):
         self.model = YOLO(model_path)
 
     def detect(self, frame):
@@ -21,7 +21,7 @@ class Plate:
         return results  # [x1,y1,x2,y2,conf,cls]
     
 class Character:
-    def __init__(self, model_path="models/char.pt"):
+    def __init__(self, model_path="models/char.engine"):
         self.model = YOLO(model_path)
         
     def detect(self,frame):
