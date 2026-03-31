@@ -29,7 +29,45 @@ def create_db():
         except sqlite3.OperationalError:
             pass  # Column already exists
         conn.close()
+def _edit_distance(s1, s2):
+    """Simple Levenshtein distance between two strings."""
+    if s1 is None or s2 is None:
+        return 999
+    s1, s2 = s1.strip().upper(), s2.strip().upper()
+    if len(s1) < len(s2):
+        s1, s2 = s2, s1
+    if len(s2) == 0:
+        return len(s1)
+    prev_row = range(len(s2) + 1)
+    for i, c1 in enumerate(s1):
+        curr_row = [i + 1]
+        for j, c2 in enumerate(s2):
+            curr_row.append(min(
+                prev_row[j + 1] + 1,   # deletion
+                curr_row[j] + 1,        # insertion
+                prev_row[j] + (c1 != c2) # substitution
+            ))
+        prev_row = curr_row
+    return prev_row[-1]
 
+def _find_similar_parked(cursor, plate, slot_id, max_distance=3):
+    """
+    Check if a similar plate already exists as parked in the same slot.
+    Returns (track_id, existing_plate) if found, else None.
+    """
+    if plate is None or plate.strip() == "" or "Recognizing" in plate:
+        return None
+
+    cursor.execute(
+        "SELECT track_id, plate_number FROM car_logs WHERE slot_id = ? AND status = 'parked'",
+        (slot_id,)
+    )
+    rows = cursor.fetchall()
+    for row in rows:
+        existing_plate = row[1]
+        if existing_plate and _edit_distance(plate, existing_plate) <= max_distance:
+            return (row[0], existing_plate)
+    return None
 
 def update_db(track_id, current_plate, slot):
     try:
@@ -40,10 +78,16 @@ def update_db(track_id, current_plate, slot):
     now = datetime.datetime.now()
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
-    cursor.execute("SELECT plate_number, slot_id FROM car_logs WHERE track_id = ?", (int(track_id),))
+
+    # Check if this track_id already exists
+    cursor.execute(
+        "SELECT plate_number, slot_id FROM car_logs WHERE track_id = ?",
+        (int(track_id),)
+    )
     row = cursor.fetchone()
 
     if row:
+        # Track already known — update as before
         cursor.execute(
             "UPDATE car_logs SET last_seen = ?, status = 'parked' WHERE track_id = ?",
             (now, int(track_id))
@@ -61,12 +105,41 @@ def update_db(track_id, current_plate, slot):
                 "UPDATE car_logs SET slot_id = ? WHERE track_id = ?",
                 (slot_int, int(track_id))
             )
+
     else:
-        plate_to_store = current_plate.strip() if current_plate and current_plate.strip() else None
-        cursor.execute("""
-            INSERT INTO car_logs (plate_number, track_id, first_seen, last_seen, slot_id, status)
-            VALUES (?, ?, ?, ?, ?, 'parked')
-        """, (plate_to_store, int(track_id), now, now, slot_int))
+        # New track_id — check if a similar plate is already parked in this slot
+        similar = None
+        if slot_int != 9999 and current_plate and "Recognizing" not in str(current_plate):
+            similar = _find_similar_parked(cursor, current_plate, slot_int)
+
+        if similar is not None:
+            existing_track_id, existing_plate = similar
+            # Merge — update the existing record with the new track_id's last_seen
+            # and adopt the better (longer) plate reading
+            better_plate = current_plate.strip() \
+                if current_plate and len(current_plate.strip()) >= len(existing_plate.strip()) \
+                else existing_plate
+
+            cursor.execute("""
+                UPDATE car_logs
+                SET last_seen   = ?,
+                    plate_number = ?,
+                    status       = 'parked'
+                WHERE track_id = ?
+            """, (now, better_plate, existing_track_id))
+
+            print(f"[DB] Merged track {track_id} into existing track "
+                  f"{existing_track_id} ('{current_plate}' ~ '{existing_plate}') "
+                  f"in slot {slot_int}")
+        else:
+            # Genuinely new vehicle — insert fresh record
+            plate_to_store = current_plate.strip() \
+                if current_plate and current_plate.strip() else None
+            cursor.execute("""
+                INSERT INTO car_logs
+                    (plate_number, track_id, first_seen, last_seen, slot_id, status)
+                VALUES (?, ?, ?, ?, ?, 'parked')
+            """, (plate_to_store, int(track_id), now, now, slot_int))
 
     conn.commit()
     conn.close()

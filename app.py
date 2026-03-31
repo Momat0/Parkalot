@@ -103,8 +103,7 @@ def start_processing():
                 # Only run OCR periodically per track
                 should_ocr = (
                     track_id not in track_plate_map or
-                    track_plate_map[track_id] == "Recognizing..." or
-                    track_plate_map[track_id] is None or
+                    track_plate_map.get(track_id, {}).get('plate_text') in (None, 'Recognizing...') or
                     frame_count - track_last_ocr_frame.get(track_id, -9999) >= FRAME_SKIP
                 )
                 _,_,slot_raw=mapping([(cx,cy)],True,True)
@@ -116,8 +115,32 @@ def start_processing():
 
                 if should_ocr and plate_crop is not None:
                     plate_text = ocr(plate_crop)
-                    track_plate_map[track_id] = {'plate_text':plate_text,'slot_id':slot}
                     track_last_ocr_frame[track_id] = frame_count
+
+                    if plate_text and plate_text.strip() and "Recognizing" not in str(plate_text):
+                        if track_id not in track_plate_map:
+                            track_plate_map[track_id] = {
+                                'plate_text': plate_text,
+                                'slot_id': slot,
+                                'votes': {plate_text: 1}
+                            }
+                        else:
+                            # Increment vote for this reading
+                            votes = track_plate_map[track_id].setdefault('votes', {})
+                            votes[plate_text] = votes.get(plate_text, 0) + 1
+
+                            # Pick the most frequently seen plate
+                            best_plate = max(votes, key=votes.get)
+                            track_plate_map[track_id]['plate_text'] = best_plate
+                            track_plate_map[track_id]['slot_id']    = slot
+                    else:
+                        # No valid reading yet — initialise if needed
+                        if track_id not in track_plate_map:
+                            track_plate_map[track_id] = {
+                                'plate_text': 'Recognizing...',
+                                'slot_id': slot,
+                                'votes': {}
+                            }
 
                 # Get current plate from map
                 plate_text = track_plate_map.get(track_id,{}).get('plate_text', "Recognizing...")
