@@ -5,6 +5,7 @@ import time
 import threading
 import signal
 import sys
+import datetime
 from flask import Flask, render_template, Response, jsonify, request, redirect, url_for
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user,current_user
 from core.detector import Vehicle,Plate
@@ -61,6 +62,23 @@ frame_count = 0
 latest_frame = None
 h_slot_num=None
 
+# Detect if source is a live camera or a video file
+IS_LIVE = isinstance(INPUT_SOURCE, int) or str(INPUT_SOURCE).isdigit()
+
+def get_frame_timestamp():
+    """Return timestamp based on source type:
+    - Video file: use video's internal position (unaffected by processing lag)
+    - Live camera: use wall clock time
+    """
+    if IS_LIVE:
+        return datetime.datetime.now()
+    else:
+        # CAP_PROP_POS_MSEC gives elapsed video time in milliseconds
+        ms = cap.get(cv2.CAP_PROP_POS_MSEC)
+        # Use a fixed epoch + video offset so timestamps are meaningful
+        epoch = datetime.datetime(2026, 4, 1)
+        return epoch + datetime.timedelta(milliseconds=ms)
+
 def signal_handler(_sig, _frame):
     print('\nKeyboard Interrupt was detected.')
     db_cleanup()
@@ -77,6 +95,7 @@ def start_processing():
             print("End of stream — serving last frame.")
             break  # exits processing loop, Flask keeps running, last frame stays visible
         frame_count += 1
+        frame_ts =get_frame_timestamp()
 
         # Run YOLO inference with tracking
         results = detectVehicle.track(frame,0.5)    #frame and confidence
@@ -165,15 +184,15 @@ def start_processing():
 
                         # If vehicle just confirmed a new slot, mark old slot as departed
                         if confirmed_slot != current_slot and confirmed_slot is not None:
-                            mark_departed(track_id)
+                            mark_departed(track_id,frame_ts)
 
                         track_slot_confirmed[track_id] = current_slot
                         current_plate = track_plate_map.get(track_id, {}).get('plate_text')
-                        update_db(track_id, current_plate, current_slot)
+                        update_db(track_id, current_plate, current_slot,frame_ts)
                 else:
                     # Vehicle not in any slot — if it was confirmed somewhere, mark departed
                     if track_id in track_slot_confirmed:
-                        mark_departed(track_id)
+                        mark_departed(track_id,frame_ts)
                         del track_slot_confirmed[track_id]
                     # Reset dwell counter
                     track_slot_dwell[track_id] = {'slot': None, 'count': 0}
@@ -196,7 +215,7 @@ def start_processing():
 
     for tid in list(track_slot_confirmed.keys()):
         if tid not in active_ids:
-            mark_departed(tid)
+            mark_departed(tid, frame_ts)
             del track_slot_confirmed[tid]
             if tid in track_slot_dwell:
                 del track_slot_dwell[tid]

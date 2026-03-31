@@ -70,13 +70,13 @@ def _find_similar_parked(cursor, plate, slot_id, max_distance=3):
             return (row[0], existing_plate)
     return None
 
-def update_db(track_id, current_plate, slot):
+def update_db(track_id, current_plate, slot,timestamp=None):
     try:
         slot_int = int(slot) if slot is not None else 9999
     except (ValueError, TypeError):
         slot_int = 9999
 
-    now = datetime.datetime.now()
+    now = timestamp if timestamp is not None else datetime.datetime.now()
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
 
@@ -181,12 +181,13 @@ def update_db(track_id, current_plate, slot):
     conn.close()
 
 
-def mark_departed(track_id):
+def mark_departed(track_id,timestamp=None):
     """Mark a vehicle as departed when it leaves its slot."""
+    now = timestamp if timestamp is not None else datetime.datetime.now()
     conn = sqlite3.connect(DB_PATH)
     conn.execute(
         "UPDATE car_logs SET status = 'departed', last_seen = ? WHERE track_id = ?",
-        (datetime.datetime.now(), int(track_id))
+        (now, int(track_id))
     )
     conn.commit()
     conn.close()
