@@ -63,8 +63,8 @@ latest_frame = None
 h_slot_num=None
 
 # Detect if source is a live camera or a video file
-IS_LIVE = isinstance(INPUT_SOURCE, int) or str(INPUT_SOURCE).isdigit()
-
+#IS_LIVE = isinstance(INPUT_SOURCE, int) or str(INPUT_SOURCE).isdigit()
+IS_LIVE = True
 def get_frame_timestamp():
     """Return timestamp based on source type:
     - Video file: use video's internal position (unaffected by processing lag)
@@ -90,10 +90,21 @@ def start_processing():
     while True:
         vehicle_centroids_original = []
         vehicle_class_ids = []
-        ret, frame = cap.read()
-        if not ret:
-            print("End of stream — serving last frame.")
-            break  # exits processing loop, Flask keeps running, last frame stays visible
+        if IS_LIVE:
+            # Drain the buffer — grab all pending frames, only keep the latest
+            ret = False
+            for _ in range(2):   # flush up to 5 buffered frames
+                ret, latest = cap.read()
+                if ret:
+                    frame = latest
+            if not ret:
+                print("Camera read failed.")
+                break
+        else:
+            ret, frame = cap.read()
+            if not ret:
+                print("End of stream — serving last frame.")
+                break
         frame_count += 1
         frame_ts =get_frame_timestamp()
 

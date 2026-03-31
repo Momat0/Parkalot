@@ -101,7 +101,7 @@ def update_db(track_id, current_plate, slot,timestamp=None):
         except (TypeError, ValueError):
             votes = {}
 
-        if current_plate and current_plate.strip() and "Recognizing" not in str(current_plate) and len(current_plate.strip()) >= 6:
+        if current_plate and current_plate.strip() and "Recognizing" not in str(current_plate) and len(current_plate.replace(" ", "")) >= 7:
             votes[current_plate.strip()] = votes.get(current_plate.strip(), 0) + 1
             best_plate = max(votes, key=votes.get)
             cursor.execute(
@@ -137,7 +137,7 @@ def update_db(track_id, current_plate, slot,timestamp=None):
                     existing_votes = {}
 
                 # Add current plate reading to vote tally
-                if current_plate and current_plate.strip() and "Recognizing" not in str(current_plate) and len(current_plate.strip()) >= 6:
+                if current_plate and current_plate.strip() and "Recognizing" not in str(current_plate) and len(current_plate.replace(" ", "")) >= 7:
                     existing_votes[current_plate.strip()] = existing_votes.get(current_plate.strip(), 0) + 1
 
                 # Pick most voted plate
@@ -159,10 +159,10 @@ def update_db(track_id, current_plate, slot,timestamp=None):
                 # No existing parked record in this slot — fresh insert
                 import json
                 initial_votes = {}
-                if current_plate and current_plate.strip() and "Recognizing" not in str(current_plate) and len(current_plate.strip()) >= 6:
+                if current_plate and current_plate.strip() and "Recognizing" not in str(current_plate) and len(current_plate.replace(" ", "")) >= 7:
                     initial_votes[current_plate.strip()] = 1
 
-                plate_to_store = current_plate.strip() if current_plate and current_plate.strip() else None
+                plate_to_store = current_plate.strip() if current_plate and current_plate.strip() and len(current_plate.replace(" ", "")) >= 7 else None
                 cursor.execute("""
                     INSERT INTO car_logs
                         (plate_number, track_id, first_seen, last_seen, slot_id, status, votes)
@@ -170,7 +170,7 @@ def update_db(track_id, current_plate, slot,timestamp=None):
                 """, (plate_to_store, int(track_id), now, now, slot_int, json.dumps(initial_votes)))
         else:
             # slot unknown — insert as before
-            plate_to_store = current_plate.strip() if current_plate and current_plate.strip() else None
+            plate_to_store = current_plate.strip() if current_plate and current_plate.strip() and len(current_plate.replace(" ", "")) >= 7 else None
             cursor.execute("""
                 INSERT INTO car_logs
                     (plate_number, track_id, first_seen, last_seen, slot_id, status, votes)
