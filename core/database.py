@@ -16,18 +16,19 @@ def create_db():
                 slot_id INTEGER,
                 first_seen TIMESTAMP,
                 last_seen TIMESTAMP,
-                status TEXT DEFAULT 'parked'
+                status TEXT DEFAULT 'parked',
+                votes TEXT DEFAULT '{}'
             )
         """)
         conn.close()
     else:
-        # Add status column to existing DB if it doesn't exist
         conn = sqlite3.connect(DB_PATH)
-        try:
-            conn.execute("ALTER TABLE car_logs ADD COLUMN status TEXT DEFAULT 'parked'")
-            conn.commit()
-        except sqlite3.OperationalError:
-            pass  # Column already exists
+        for col, default in [('status', "'parked'"), ('votes', "'{}'")]:
+            try:
+                conn.execute(f"ALTER TABLE car_logs ADD COLUMN {col} TEXT DEFAULT {default}")
+                conn.commit()
+            except sqlite3.OperationalError:
+                pass
         conn.close()
 def _edit_distance(s1, s2):
     """Simple Levenshtein distance between two strings."""
@@ -87,19 +88,27 @@ def update_db(track_id, current_plate, slot):
     row = cursor.fetchone()
 
     if row:
-        # Track already known — update as before
+        import json
         cursor.execute(
             "UPDATE car_logs SET last_seen = ?, status = 'parked' WHERE track_id = ?",
             (now, int(track_id))
         )
-        if current_plate and current_plate.strip() and (
-            row[0] is None or row[0].strip() == "" or
-            len(row[0].strip()) < 6 or "Recognizing" in row[0]
-        ):
+        # Update vote tally for existing track
+        cursor.execute("SELECT votes FROM car_logs WHERE track_id = ?", (int(track_id),))
+        votes_raw = cursor.fetchone()
+        try:
+            votes = json.loads(votes_raw[0]) if votes_raw and votes_raw[0] else {}
+        except (TypeError, ValueError):
+            votes = {}
+
+        if current_plate and current_plate.strip() and "Recognizing" not in str(current_plate) and len(current_plate.strip()) >= 6:
+            votes[current_plate.strip()] = votes.get(current_plate.strip(), 0) + 1
+            best_plate = max(votes, key=votes.get)
             cursor.execute(
-                "UPDATE car_logs SET plate_number = ? WHERE track_id = ?",
-                (current_plate.strip(), int(track_id))
+                "UPDATE car_logs SET plate_number = ?, votes = ? WHERE track_id = ?",
+                (best_plate, json.dumps(votes), int(track_id))
             )
+
         if slot_int != 9999 and (row[1] == 9999 or row[1] is None):
             cursor.execute(
                 "UPDATE car_logs SET slot_id = ? WHERE track_id = ?",
@@ -107,38 +116,65 @@ def update_db(track_id, current_plate, slot):
             )
 
     else:
-        # New track_id — check if a similar plate is already parked in this slot
-        similar = None
-        if slot_int != 9999 and current_plate and "Recognizing" not in str(current_plate):
-            similar = _find_similar_parked(cursor, current_plate, slot_int)
+        # New track_id — check if ANY parked record already exists in this slot
+        if slot_int != 9999:
+            cursor.execute(
+                "SELECT track_id, plate_number, votes FROM car_logs WHERE slot_id = ? AND status = 'parked'",
+                (slot_int,)
+            )
+            existing = cursor.fetchone()
 
-        if similar is not None:
-            existing_track_id, existing_plate = similar
-            # Merge — update the existing record with the new track_id's last_seen
-            # and adopt the better (longer) plate reading
-            better_plate = current_plate.strip() \
-                if current_plate and len(current_plate.strip()) >= len(existing_plate.strip()) \
-                else existing_plate
+            if existing is not None:
+                existing_track_id  = existing[0]
+                existing_plate     = existing[1]
+                existing_votes_raw = existing[2]
 
-            cursor.execute("""
-                UPDATE car_logs
-                SET last_seen   = ?,
-                    plate_number = ?,
-                    status       = 'parked'
-                WHERE track_id = ?
-            """, (now, better_plate, existing_track_id))
+                # Deserialize vote counts
+                try:
+                    import json
+                    existing_votes = json.loads(existing_votes_raw) if existing_votes_raw else {}
+                except (TypeError, ValueError):
+                    existing_votes = {}
 
-            print(f"[DB] Merged track {track_id} into existing track "
-                  f"{existing_track_id} ('{current_plate}' ~ '{existing_plate}') "
-                  f"in slot {slot_int}")
+                # Add current plate reading to vote tally
+                if current_plate and current_plate.strip() and "Recognizing" not in str(current_plate) and len(current_plate.strip()) >= 6:
+                    existing_votes[current_plate.strip()] = existing_votes.get(current_plate.strip(), 0) + 1
+
+                # Pick most voted plate
+                best_plate = max(existing_votes, key=existing_votes.get) if existing_votes else existing_plate
+
+                cursor.execute("""
+                    UPDATE car_logs
+                    SET last_seen    = ?,
+                        plate_number = ?,
+                        votes        = ?,
+                        status       = 'parked'
+                    WHERE track_id = ?
+                """, (now, best_plate, json.dumps(existing_votes), existing_track_id))
+
+                print(f"[DB] Slot {slot_int} already occupied — merged track {track_id} "
+                      f"into track {existing_track_id}, plate votes: {existing_votes}, best: {best_plate}")
+
+            else:
+                # No existing parked record in this slot — fresh insert
+                import json
+                initial_votes = {}
+                if current_plate and current_plate.strip() and "Recognizing" not in str(current_plate) and len(current_plate.strip()) >= 6:
+                    initial_votes[current_plate.strip()] = 1
+
+                plate_to_store = current_plate.strip() if current_plate and current_plate.strip() else None
+                cursor.execute("""
+                    INSERT INTO car_logs
+                        (plate_number, track_id, first_seen, last_seen, slot_id, status, votes)
+                    VALUES (?, ?, ?, ?, ?, 'parked', ?)
+                """, (plate_to_store, int(track_id), now, now, slot_int, json.dumps(initial_votes)))
         else:
-            # Genuinely new vehicle — insert fresh record
-            plate_to_store = current_plate.strip() \
-                if current_plate and current_plate.strip() else None
+            # slot unknown — insert as before
+            plate_to_store = current_plate.strip() if current_plate and current_plate.strip() else None
             cursor.execute("""
                 INSERT INTO car_logs
-                    (plate_number, track_id, first_seen, last_seen, slot_id, status)
-                VALUES (?, ?, ?, ?, ?, 'parked')
+                    (plate_number, track_id, first_seen, last_seen, slot_id, status, votes)
+                VALUES (?, ?, ?, ?, ?, 'parked', '{}')
             """, (plate_to_store, int(track_id), now, now, slot_int))
 
     conn.commit()

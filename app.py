@@ -74,9 +74,8 @@ def start_processing():
         vehicle_class_ids = []
         ret, frame = cap.read()
         if not ret:
-            print("End of stream or error.")
-            db_cleanup()
-            break
+            print("End of stream — serving last frame.")
+            break  # exits processing loop, Flask keeps running, last frame stays visible
         frame_count += 1
 
         # Run YOLO inference with tracking
