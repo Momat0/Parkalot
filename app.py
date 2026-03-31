@@ -1,5 +1,5 @@
 import os
-
+from dotenv import load_dotenv
 import cv2
 import time
 import threading
@@ -19,8 +19,9 @@ app = Flask(__name__)
 
 detectVehicle = Vehicle()
 detectPlate = Plate()
-        
-INPUT_SOURCE = r"static/bike.mp4"                     # 0 for webcam, or path to video file
+
+load_dotenv()
+INPUT_SOURCE = os.getenv("VIDEO_PATH")  # 0 for webcam, or path to video file
 
 FRAME_SKIP = 60                       # Run OCR every N frames per track to reduce load
 

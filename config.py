@@ -1,6 +1,9 @@
 import cv2
 import numpy as np
 import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 # ============================
 # STEP 1 — SELECT 4 POINTS FOR BEV
@@ -12,7 +15,7 @@ def get_points(event, x, y, flags, param):
         points.append((x, y))
         print(f"Point {len(points)} selected:", (x, y))
 
-video_path = r"static/bike.mp4"
+video_path = os.getenv('VIDEO_PATH')
 cap = cv2.VideoCapture(video_path)
 
 if not cap.isOpened():
