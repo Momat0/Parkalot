@@ -10,7 +10,7 @@ from flask_login import LoginManager, UserMixin, login_user, login_required, log
 from core.detector import Vehicle,Plate
 from core.ocr_pipeline.ocr_processor import ocr
 from core.plate_extract import get_plate
-from core.database import create_db, update_db, get_db, get_record, db_cleanup, search_plates
+from core.database import create_db, update_db, get_db, get_record, db_cleanup, search_plates, mark_departed    
 from core.homography import mapping, draw_bev
 from core.qrgen import generate_emvco_qr, generate_qr_image
 
@@ -28,6 +28,9 @@ PARKING_RATE_PER_MIN = 2.0   # NPR per minute — adjust as needed
 MERCHANT_ID    = "PARKINGKIOSK01"
 MERCHANT_NAME  = "Parking Kiosk"
 CITY           = "Kathmandu"
+track_slot_dwell  = {}   # track_id -> consecutive frames in current slot
+track_slot_confirmed = {} # track_id -> slot_id that has been confirmed as parked
+DWELL_THRESHOLD = 90 
 
 app.secret_key = 'nVYk1Y3dR2Zr9uH5tQf8XwLzC0Bv4sA7'  # Change this to a random secret key in production
 login_manager = LoginManager()
@@ -120,9 +123,37 @@ def start_processing():
                 boxes_to_draw.append((x1, y1, x2, y2, track_id, plate_text))
 
                 # Update database
-                current_plate = track_plate_map.get(track_id,{}).get('plate_text')
-                current_slot = track_plate_map.get(track_id,{}).get('slot_id',9999)
-                update_db(track_id,current_plate,current_slot)
+                # ── Dwell time check before logging to DB ──
+                 # frames before a vehicle is considered parked
+
+                current_slot = track_plate_map.get(track_id, {}).get('slot_id', 9999)
+
+                if current_slot != 9999:
+                    # Vehicle is inside a slot — increment dwell counter
+                    if track_slot_dwell.get(track_id, {}).get('slot') == current_slot:
+                        track_slot_dwell[track_id]['count'] += 1
+                    else:
+                        # Vehicle moved to a new slot — reset counter
+                        track_slot_dwell[track_id] = {'slot': current_slot, 'count': 1}
+
+                    # Only log to DB once dwell threshold is reached
+                    if track_slot_dwell[track_id]['count'] >= DWELL_THRESHOLD:
+                        confirmed_slot = track_slot_confirmed.get(track_id)
+
+                        # If vehicle just confirmed a new slot, mark old slot as departed
+                        if confirmed_slot != current_slot and confirmed_slot is not None:
+                            mark_departed(track_id)
+
+                        track_slot_confirmed[track_id] = current_slot
+                        current_plate = track_plate_map.get(track_id, {}).get('plate_text')
+                        update_db(track_id, current_plate, current_slot)
+                else:
+                    # Vehicle not in any slot — if it was confirmed somewhere, mark departed
+                    if track_id in track_slot_confirmed:
+                        mark_departed(track_id)
+                        del track_slot_confirmed[track_id]
+                    # Reset dwell counter
+                    track_slot_dwell[track_id] = {'slot': None, 'count': 0}
         
             for (x1, y1, x2, y2, track_id, plate_text) in boxes_to_draw:
                 cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
@@ -135,6 +166,17 @@ def start_processing():
         top_view = draw_bev(occupancy, points_bev, h_slot_num, vehicle_class_ids)
         raw_frame = cv2.imencode('.jpg', frame)[1].tobytes()
         latest_frame = cv2.imencode('.jpg', top_view)[1].tobytes()
+    if results[0].boxes is not None and results[0].boxes.id is not None:
+        active_ids = set(results[0].boxes.id.cpu().numpy().astype(int))
+    else:
+        active_ids = set()
+
+    for tid in list(track_slot_confirmed.keys()):
+        if tid not in active_ids:
+            mark_departed(tid)
+            del track_slot_confirmed[tid]
+            if tid in track_slot_dwell:
+                del track_slot_dwell[tid]
         
 
 @app.route('/')
